@@ -47,4 +47,23 @@ return [
         'uniform' => 8_000,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Stripe prices
+    |--------------------------------------------------------------------------
+    |
+    | The Stripe Price IDs that Cashier charges, per player (quantity). Monthly
+    | bills every month; annual bills every 12 months, starting the month that
+    | the cut-off rule picks; the uniform is a one-time charge. The amounts in
+    | Stripe must match "prices" above (products gw_monthly, gw_annual and
+    | gw_uniform). The free trial has no Stripe price.
+    |
+    */
+
+    'stripe_prices' => [
+        'monthly' => env('STRIPE_PRICE_MONTHLY'),
+        'annual' => env('STRIPE_PRICE_ANNUAL'),
+        'uniform' => env('STRIPE_PRICE_UNIFORM'),
+    ],
+
 ];
