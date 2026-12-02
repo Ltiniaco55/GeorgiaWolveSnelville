@@ -6,14 +6,18 @@ use App\Enums\GuardianRelationship;
 use App\Enums\RegistrationStatus;
 use App\Enums\RegistrationType;
 use Database\Factories\RegistrationFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A registration sent by a parent or guardian: a free training, or the monthly
  * or annual plan, for one or more players. Contact phones and the street address
  * are encrypted at rest. `reference` is the public id (never the numeric one).
+ * It belongs to a family, which is the Stripe customer.
  *
  * @property string $reference
  * @property RegistrationType $type
@@ -57,6 +61,28 @@ class Registration extends Model
             'terms_accepted_at' => 'datetime',
             'refund_policy_accepted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Family, $this>
+     */
+    public function family(): BelongsTo
+    {
+        return $this->belongsTo(Family::class);
+    }
+
+    /**
+     * Monthly or annual plan registrations (not free trials).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function paid(Builder $query): void
+    {
+        $query->whereIn('type', array_map(
+            fn (RegistrationType $type): string => $type->value,
+            array_filter(RegistrationType::cases(), fn (RegistrationType $type): bool => $type->isPaid()),
+        ));
     }
 
     /**

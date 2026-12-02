@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Family;
 use App\Support\AgeGroup;
 use App\Support\BillingStartCalculator;
 use App\Support\Localization;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->renderErrorPagesWithInertia();
+
+        // Parents have no user accounts: the family is the Stripe customer.
+        Cashier::useCustomerModel(Family::class);
 
         // Public forms (registrations, later contact): 5 submissions a minute per IP.
         RateLimiter::for('forms', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));

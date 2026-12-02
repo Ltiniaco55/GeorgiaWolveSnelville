@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\GuardianRelationship;
 use App\Enums\RegistrationStatus;
 use App\Enums\RegistrationType;
+use App\Models\Family;
 use App\Models\Registration;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class RegistrationFactory extends Factory
     public function definition(): array
     {
         return [
+            'family_id' => Family::factory(),
             'reference' => (string) Str::uuid(),
             'type' => RegistrationType::Monthly,
             'status' => RegistrationStatus::Pending,

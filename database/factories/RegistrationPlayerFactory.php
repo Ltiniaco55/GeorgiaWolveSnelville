@@ -28,4 +28,9 @@ class RegistrationPlayerFactory extends Factory
             'medical_notes' => null,
         ];
     }
+
+    public function withdrawn(): static
+    {
+        return $this->state(fn (): array => ['withdrawn_at' => now()]);
+    }
 }

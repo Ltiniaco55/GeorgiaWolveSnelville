@@ -3,6 +3,7 @@
 use App\Enums\RegistrationType;
 use App\Mail\RegistrationConfirmation;
 use App\Mail\RegistrationSubmitted;
+use App\Models\Family;
 use App\Models\Registration;
 use App\Support\TrainingCalendar;
 use Carbon\CarbonImmutable;
@@ -99,6 +100,21 @@ test('a paid registration is stored with its players, sensitive data encrypted, 
 
     Mail::assertSent(RegistrationSubmitted::class, fn (RegistrationSubmitted $mail): bool => $mail->hasTo('club@example.com') && $mail->hasReplyTo('ana@example.com'));
     Mail::assertSent(RegistrationConfirmation::class, fn (RegistrationConfirmation $mail): bool => $mail->hasTo('ana@example.com'));
+});
+
+test('a family that registers again keeps its family, and its name is not changed from the form', function () {
+    $this->post('/register', registrationData())->assertRedirect('/register/success');
+    $this->post('/register', registrationData(overrides: [
+        'guardian' => ['first_name' => 'Someone', 'email' => 'ANA@example.com'],
+        'players' => [['first_name' => 'Sofía', 'date_of_birth' => '2019-03-03']],
+    ]))->assertRedirect('/register/success');
+
+    $family = Family::sole();
+
+    expect($family->email)->toBe('ana@example.com')
+        ->and($family->name)->toBe('Ana García')
+        ->and($family->registrations()->count())->toBe(2)
+        ->and($family->stripe_id)->toBeNull();
 });
 
 test('the club email leaves the sensitive data out', function () {

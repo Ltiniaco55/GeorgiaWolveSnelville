@@ -8,6 +8,7 @@ use App\Enums\RegistrationType;
 use App\Http\Requests\StoreRegistrationRequest;
 use App\Mail\RegistrationConfirmation;
 use App\Mail\RegistrationSubmitted;
+use App\Models\Family;
 use App\Models\Registration;
 use App\Support\AgeGroup;
 use App\Support\HomePricing;
@@ -26,7 +27,8 @@ use Throwable;
 
 /**
  * The registration templates (docs/design/sitemap.md): /free-training and
- * /register (?plan=monthly|annual). A registration is stored as pending, the
+ * /register (?plan=monthly|annual). A registration is stored as pending under
+ * its family (found by the guardian's email, never charged from here), the
  * club gets an email and the family a confirmation; payment (Stripe Checkout)
  * comes in phase 7.
  */
@@ -68,7 +70,9 @@ class RegistrationController extends Controller
         $now = now();
 
         $registration = DB::transaction(function () use ($request, $data, $type, $now, $ageGroup): Registration {
-            $registration = Registration::create([
+            $family = Family::forGuardian($data['guardian']['email'], "{$data['guardian']['first_name']} {$data['guardian']['last_name']}");
+
+            $registration = $family->registrations()->create([
                 'reference' => (string) Str::uuid(),
                 'type' => $type,
                 'status' => RegistrationStatus::Pending,
