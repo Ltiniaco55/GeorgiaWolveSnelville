@@ -17,7 +17,7 @@ return [
     ],
     'intro' => [
         'free_trial' => 'Elige un día, cuéntanos sobre tu hijo y ven con tacos, espinilleras y agua. Sin tarjeta.',
-        'paid' => 'Cuéntanos sobre tus jugadores y sobre ti. Te enviaremos un email con los siguientes pasos; el pago es un enlace seguro de Stripe, nunca vemos tu tarjeta.',
+        'paid' => 'Cuéntanos sobre tus jugadores y sobre ti, y luego paga en la página segura de Stripe. Nunca vemos tu tarjeta.',
     ],
     'required_note' => 'Los campos con * son obligatorios.',
     'errors_title' => 'Revisa estos campos:',
@@ -95,7 +95,7 @@ return [
 
     'submit' => [
         'free_trial' => 'Reservar mi entrenamiento gratis',
-        'paid' => 'Enviar inscripción',
+        'paid' => 'Continuar al pago seguro',
         'sending' => 'Enviando…',
     ],
 
@@ -161,10 +161,23 @@ return [
         'title' => ['lead' => 'Bienvenido a la', 'accent' => 'manada.'],
         'free_trial' => 'Tu entrenamiento gratis está reservado para el :date. Te hemos enviado un email con los detalles. Trae tacos, espinilleras y agua.',
         'paid' => 'Hemos recibido la inscripción en el plan :plan. Te enviaremos por email los siguientes pasos y el enlace de pago seguro.',
+        'paid_today' => 'Pago completado: :amount hoy. El próximo cobro del plan :plan es el :date. Recibirás un email de confirmación.',
+        'paid_later' => 'Tu tarjeta está guardada y hoy no se ha cobrado nada. El primer cobro del plan :plan es el :date. Recibirás un email de confirmación.',
+        'cancelled_eyebrow' => 'Pago no completado',
+        'cancelled_title' => ['lead' => 'No se ha hecho', 'accent' => 'ningún cargo.'],
+        'cancelled' => 'Saliste del pago seguro antes de terminar. Tu inscripción en el plan :plan está guardada: vuelve a intentarlo cuando quieras.',
+        'try_again' => 'Volver a intentarlo',
         'players' => 'Jugadores',
         'category' => ':name · :category',
         'generic' => 'Hemos recibido tu inscripción y te hemos enviado un email con los detalles.',
         'back_home' => 'Volver al inicio',
+    ],
+
+    'plan_names' => ['monthly' => 'mensual', 'annual' => 'anual'],
+
+    'checkout' => [
+        'next_charge' => ':plan: próximo cobro de :amount el :date; después se renueva automáticamente.',
+        'date_format' => 'j \\d\\e F \\d\\e Y',
     ],
 
     'mail_date_format' => 'l j \\d\\e F',
@@ -173,6 +186,8 @@ return [
         'club_subject' => 'Nueva inscripción: :type · :name',
         'club_intro' => 'Se ha recibido una inscripción nueva.',
         'guardian_subject' => 'Hemos recibido tu inscripción · Georgia Wolves',
+        'welcome_subject' => 'Bienvenidos a la manada · Georgia Wolves',
+        'guardian_welcome' => 'Tu inscripción en el plan :plan está completa. El próximo cobro es de :amount el :date; tu tarjeta está guardada de forma segura en Stripe.',
         'guardian_greeting' => 'Hola, :name:',
         'guardian_free_trial' => 'Tu entrenamiento gratis está reservado para el :date (18:00–19:30) en South Gwinnett High School, 2288 Main St E, Snellville. Trae tacos, espinilleras y agua.',
         'guardian_paid' => 'Gracias por inscribirte en el plan :plan. Pronto te enviaremos los siguientes pasos y el enlace de pago seguro.',

@@ -12,17 +12,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A registration sent by a parent or guardian: a free training, or the monthly
  * or annual plan, for one or more players. Contact phones and the street address
  * are encrypted at rest. `reference` is the public id (never the numeric one).
- * It belongs to a family, which is the Stripe customer.
+ * It belongs to a family, which is the Stripe customer. Paid plans keep their
+ * last Stripe Checkout Session and the date of the first subscription charge.
  *
  * @property string $reference
  * @property RegistrationType $type
  * @property RegistrationStatus $status
  * @property GuardianRelationship $guardian_relationship
+ * @property Carbon|null $next_charge_on
  */
 class Registration extends Model
 {
@@ -60,6 +63,8 @@ class Registration extends Model
             'liability_waiver_accepted_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'refund_policy_accepted_at' => 'datetime',
+            'next_charge_on' => 'date',
+            'activated_at' => 'datetime',
         ];
     }
 
@@ -91,6 +96,17 @@ class Registration extends Model
     public function players(): HasMany
     {
         return $this->hasMany(RegistrationPlayer::class);
+    }
+
+    /**
+     * What the plan charges at each renewal for the players who have not left
+     * (cents). Zero for a free trial.
+     */
+    public function nextChargeAmount(): int
+    {
+        return $this->type->isPaid()
+            ? (int) config("billing.prices.{$this->type->value}") * $this->players->whereNull('withdrawn_at')->count()
+            : 0;
     }
 
     public function guardianName(): string

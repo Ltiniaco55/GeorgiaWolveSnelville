@@ -66,4 +66,20 @@ return [
         'uniform' => env('STRIPE_PRICE_UNIFORM'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Stripe products
+    |--------------------------------------------------------------------------
+    |
+    | The plans' products, for the first period paid in Checkout (a one-time
+    | line item of "prices" above): Stripe does not allow one-time charges of
+    | a recurring price. Same IDs in test and live mode.
+    |
+    */
+
+    'stripe_products' => [
+        'monthly' => env('STRIPE_PRODUCT_MONTHLY', 'gw_monthly'),
+        'annual' => env('STRIPE_PRODUCT_ANNUAL', 'gw_annual'),
+    ],
+
 ];

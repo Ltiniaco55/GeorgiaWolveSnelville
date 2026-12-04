@@ -17,7 +17,7 @@ return [
     ],
     'intro' => [
         'free_trial' => 'Pick a day, tell us about your child and come with cleats, shin guards and water. No card needed.',
-        'paid' => 'Tell us about your players and yourself. You will get an email with the next steps; payment is a secure Stripe link, we never see your card.',
+        'paid' => 'Tell us about your players and yourself, then pay on Stripe\'s secure page. We never see your card.',
     ],
     'required_note' => 'Fields marked * are required.',
     'errors_title' => 'Please check these fields:',
@@ -95,7 +95,7 @@ return [
 
     'submit' => [
         'free_trial' => 'Book my free training',
-        'paid' => 'Send registration',
+        'paid' => 'Continue to secure payment',
         'sending' => 'Sending…',
     ],
 
@@ -161,10 +161,23 @@ return [
         'title' => ['lead' => 'Welcome to the', 'accent' => 'pack.'],
         'free_trial' => 'Your free training is booked for :date. We have sent you an email with the details. Bring cleats, shin guards and water.',
         'paid' => 'We have received the registration for the :plan plan. We will email you the next steps and the secure payment link.',
+        'paid_today' => 'Payment completed: :amount today. The :plan plan\'s next charge is on :date. You will get a confirmation email.',
+        'paid_later' => 'Your card is saved and nothing was charged today. The :plan plan\'s first charge is on :date. You will get a confirmation email.',
+        'cancelled_eyebrow' => 'Payment not completed',
+        'cancelled_title' => ['lead' => 'No charge', 'accent' => 'was made.'],
+        'cancelled' => 'You left the secure payment before finishing. Your registration for the :plan plan is saved: try again whenever you are ready.',
+        'try_again' => 'Try again',
         'players' => 'Players',
         'category' => ':name · :category',
         'generic' => 'We have received your registration and sent you an email with the details.',
         'back_home' => 'Back to home',
+    ],
+
+    'plan_names' => ['monthly' => 'monthly', 'annual' => 'annual'],
+
+    'checkout' => [
+        'next_charge' => ':plan: next charge of :amount on :date, then it renews automatically.',
+        'date_format' => 'F j, Y',
     ],
 
     'mail_date_format' => 'l, F j',
@@ -173,6 +186,8 @@ return [
         'club_subject' => 'New registration: :type · :name',
         'club_intro' => 'A new registration has been received.',
         'guardian_subject' => 'We received your registration · Georgia Wolves',
+        'welcome_subject' => 'Welcome to the pack · Georgia Wolves',
+        'guardian_welcome' => 'Your registration for the :plan plan is complete. The next charge is :amount on :date; your card is saved securely with Stripe.',
         'guardian_greeting' => 'Hi :name,',
         'guardian_free_trial' => 'Your free training is booked for :date (6–7:30 pm) at South Gwinnett High School, 2288 Main St E, Snellville. Bring cleats, shin guards and water.',
         'guardian_paid' => 'Thank you for registering for the :plan plan. We will send you the next steps and the secure payment link soon.',

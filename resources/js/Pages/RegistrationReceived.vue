@@ -6,13 +6,16 @@ import CtaButton from '../Components/CtaButton.vue';
 import { useTranslations } from '../Composables/useTranslations';
 
 /**
- * Thank-you page after a registration (/free-training/thanks, /register/success).
- * The summary (type, training day, players and their categories) only exists
- * right after sending; opened later, a generic message shows. No personal data
- * beyond first names. Not indexed.
+ * Thank-you page after a registration (/free-training/thanks, /register/success)
+ * and the "payment not completed" page (/register/cancelled). The summary (type,
+ * training day, players and their categories) only exists right after sending
+ * or coming back from Stripe; opened later, a generic message shows. `state`:
+ * "paid" (back from Stripe, with what was paid today and the next charge) or
+ * "cancelled" (left Stripe without paying, with a link to try again). No
+ * personal data beyond first names. Not indexed.
  */
 const props = defineProps({
-    /** @type {import('vue').PropType<{ type: string, trainingDate: string|null, players: { name: string, category: string }[] }|null>} */
+    /** @type {import('vue').PropType<{ type: string, trainingDate: string|null, players: { name: string, category: string }[], state?: 'received'|'paid'|'cancelled', paidToday?: string|null, nextCharge?: string|null, retryUrl?: string|null }|null>} */
     summary: {
         type: Object,
         default: null,
@@ -23,14 +26,28 @@ const page = usePage();
 const { t } = useTranslations();
 const navigation = computed(() => page.props.navigation ?? {});
 
+const isCancelled = computed(() => props.summary?.state === 'cancelled');
+
 const message = computed(() => {
     if (!props.summary) {
         return t('registration.received.generic');
     }
 
+    const plan = t(`registration.plan_names.${props.summary.type}`);
+
+    if (props.summary.state === 'paid') {
+        return props.summary.paidToday
+            ? t('registration.received.paid_today', { plan, amount: props.summary.paidToday, date: props.summary.nextCharge })
+            : t('registration.received.paid_later', { plan, date: props.summary.nextCharge });
+    }
+
+    if (isCancelled.value) {
+        return t('registration.received.cancelled', { plan });
+    }
+
     return props.summary.type === 'free_trial'
         ? t('registration.received.free_trial', { date: props.summary.trainingDate })
-        : t('registration.received.paid', { plan: t(`registration.mail.types.${props.summary.type}`) });
+        : t('registration.received.paid', { plan });
 });
 </script>
 
@@ -41,10 +58,10 @@ const message = computed(() => {
 
     <section class="gw-received" aria-labelledby="received-title" data-site-hero data-test="registration-received">
         <BrandLogo variant="wolf-yellow" class="h-24 sm:h-32" decorative />
-        <p class="gw-received__eyebrow">{{ t('registration.received.eyebrow') }}</p>
+        <p class="gw-received__eyebrow">{{ t(isCancelled ? 'registration.received.cancelled_eyebrow' : 'registration.received.eyebrow') }}</p>
         <h1 id="received-title" class="gw-received__title">
-            {{ t('registration.received.title.lead') }}
-            <span class="block text-gw-yellow">{{ t('registration.received.title.accent') }}</span>
+            {{ t(isCancelled ? 'registration.received.cancelled_title.lead' : 'registration.received.title.lead') }}
+            <span class="block text-gw-yellow">{{ t(isCancelled ? 'registration.received.cancelled_title.accent' : 'registration.received.title.accent') }}</span>
         </h1>
         <p class="max-w-prose text-lg text-gw-white/80" data-test="received-message">{{ message }}</p>
 
@@ -57,7 +74,10 @@ const message = computed(() => {
             </ul>
         </div>
 
-        <CtaButton variant="secondary" surface="dark" :href="navigation.home">{{ t('registration.received.back_home') }}</CtaButton>
+        <div class="flex flex-wrap justify-center gap-4">
+            <CtaButton v-if="summary?.retryUrl" surface="dark" :href="summary.retryUrl" data-test="retry-payment">{{ t('registration.received.try_again') }}</CtaButton>
+            <CtaButton variant="secondary" surface="dark" :href="navigation.home">{{ t('registration.received.back_home') }}</CtaButton>
+        </div>
     </section>
 </template>
 

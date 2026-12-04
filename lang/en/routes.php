@@ -17,6 +17,7 @@ return [
     'register' => 'register',
     'register_success' => 'register/success',
     'register_cancelled' => 'register/cancelled',
+    'register_pay' => 'register/pay/{registration}',
     'free_training' => 'free-training',
     'free_training_thanks' => 'free-training/thanks',
     'contact' => 'contact',

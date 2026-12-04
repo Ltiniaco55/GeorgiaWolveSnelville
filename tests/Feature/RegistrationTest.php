@@ -5,7 +5,6 @@ use App\Mail\RegistrationConfirmation;
 use App\Mail\RegistrationSubmitted;
 use App\Models\Family;
 use App\Models\Registration;
-use App\Support\TrainingCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -20,41 +19,6 @@ beforeEach(function () {
     config(['club.registrations_email' => 'club@example.com', 'club.season_end_year' => 2027]);
     $this->travelTo(CarbonImmutable::parse('2026-11-24 10:00', 'America/New_York'));
 });
-
-/**
- * A complete, valid submission (paid plan unless $freeTrial).
- *
- * @param  array<string, mixed>  $overrides
- * @return array<string, mixed>
- */
-function registrationData(bool $freeTrial = false, array $overrides = []): array
-{
-    $data = [
-        'players' => [
-            ['first_name' => 'Mateo', 'last_name' => 'García', 'date_of_birth' => '2017-05-10', 'gender' => 'boy', 'medical_notes' => 'Asthma inhaler in the bag', 'needs_uniform' => true, 'shirt_size' => 'YM'],
-            ['first_name' => 'Lucía', 'last_name' => 'García', 'date_of_birth' => '2020-02-01', 'gender' => 'girl', 'medical_notes' => '', 'needs_uniform' => false, 'shirt_size' => ''],
-        ],
-        'guardian' => ['first_name' => 'Ana', 'last_name' => 'García', 'relationship' => 'mother', 'email' => 'ana@example.com', 'phone' => '(404) 555-0123'],
-        'address' => ['street' => '123 Oak St', 'city' => 'Snellville', 'state' => 'ga', 'zip' => '30078'],
-        'second_guardian' => ['name' => '', 'email' => '', 'phone' => ''],
-        'emergency' => ['name' => 'Rosa López', 'relationship' => 'Aunt', 'phone' => '404-555-0199'],
-        'media_release' => 'no',
-        'accepts_liability_waiver' => true,
-        'accepts_terms' => true,
-        'signature_name' => 'Ana García',
-        'marketing_opt_in' => false,
-        'website' => '',
-    ];
-
-    if ($freeTrial) {
-        $data['preferred_training_date'] = TrainingCalendar::upcoming()[0]->toDateString();
-    } else {
-        $data['plan'] = 'annual';
-        $data['accepts_refund_policy'] = true;
-    }
-
-    return array_replace_recursive($data, $overrides);
-}
 
 test('the three templates render with their options', function () {
     $this->get('/free-training')

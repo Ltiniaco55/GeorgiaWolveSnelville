@@ -7,17 +7,25 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Vite;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Tests\Fakes\FakeStripe;
 
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Tests must not depend on a built Vite manifest (fresh clones, CI).
+     * Stripe's HTTP client: canned responses, nothing reaches Stripe.
+     */
+    public FakeStripe $stripe;
+
+    /**
+     * Tests must not depend on a built Vite manifest (fresh clones, CI), nor
+     * call Stripe.
      */
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->withoutVite();
+        $this->stripe = FakeStripe::install();
     }
 
     /**

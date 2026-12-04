@@ -13,9 +13,9 @@ use App\Models\Registration;
 use App\Support\AgeGroup;
 use App\Support\HomePricing;
 use App\Support\Localization;
+use App\Support\RegistrationCheckout;
 use App\Support\TrainingCalendar;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,14 +23,18 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Throwable;
 
 /**
  * The registration templates (docs/design/sitemap.md): /free-training and
  * /register (?plan=monthly|annual). A registration is stored as pending under
- * its family (found by the guardian's email, never charged from here), the
- * club gets an email and the family a confirmation; payment (Stripe Checkout)
- * comes in phase 7.
+ * its family (found by the guardian's email) and the club gets an email.
+ *
+ * A paid plan then goes to Stripe Checkout (RegistrationCheckout); the webhook
+ * activates it and emails the family. A family that already has a subscription
+ * is never charged from this public form: it gets the confirmation email and
+ * the club takes it from there. A free training gets its confirmation at once.
  */
 class RegistrationController extends Controller
 {
@@ -63,7 +67,7 @@ class RegistrationController extends Controller
         ]);
     }
 
-    public function store(StoreRegistrationRequest $request, AgeGroup $ageGroup): RedirectResponse
+    public function store(StoreRegistrationRequest $request, AgeGroup $ageGroup, RegistrationCheckout $checkout): HttpResponse
     {
         $type = $request->registrationType();
         $data = $request->validated();
@@ -119,17 +123,21 @@ class RegistrationController extends Controller
             return $registration->load('players');
         });
 
-        $this->sendEmails($registration);
+        $this->sendClubEmail($registration);
+
+        if ($type->isPaid() && ! $registration->family->subscribed(RegistrationCheckout::SUBSCRIPTION_TYPE)) {
+            try {
+                return Inertia::location($checkout->start($registration));
+            } catch (Throwable $exception) {
+                // Stripe is down or misconfigured: the registration is kept and the club follows up.
+                Log::error('Stripe Checkout could not be started', ['reference' => $registration->reference, 'exception' => $exception->getMessage()]);
+            }
+        }
+
+        $this->sendGuardianEmail($registration);
 
         return redirect(Localization::pageUrl($type->isPaid() ? 'register_success' : 'free_training_thanks'))
-            ->with('registration', [
-                'type' => $type->value,
-                'trainingDate' => $registration->preferred_training_date?->locale(app()->getLocale())->translatedFormat(__('registration.mail_date_format')),
-                'players' => $registration->players->map(fn ($player): array => [
-                    'name' => $player->first_name,
-                    'category' => $player->category,
-                ])->all(),
-            ]);
+            ->with('registration', $this->summary($registration));
     }
 
     /**
@@ -140,6 +148,66 @@ class RegistrationController extends Controller
         return Inertia::render('RegistrationReceived', [
             'summary' => $request->session()->get('registration'),
         ]);
+    }
+
+    /**
+     * Back from Stripe Checkout after paying (?session_id=…, checked with Stripe).
+     * What is shown comes from the session; the webhook is what activates the
+     * registration. Without a valid session, the generic thank-you page.
+     */
+    public function paid(Request $request, RegistrationCheckout $checkout): Response
+    {
+        $paid = is_string($request->query('session_id')) ? $checkout->paidSession($request->query('session_id')) : null;
+
+        if ($paid === null) {
+            return $this->received($request);
+        }
+
+        return Inertia::render('RegistrationReceived', [
+            'summary' => [
+                ...$this->summary($paid['registration']),
+                'state' => 'paid',
+                'paidToday' => $paid['amount_paid'] > 0 ? HomePricing::money($paid['amount_paid']) : null,
+                'nextCharge' => $paid['registration']->next_charge_on?->locale(app()->getLocale())->translatedFormat(__('registration.checkout.date_format')),
+            ],
+        ]);
+    }
+
+    /**
+     * Left Stripe Checkout without paying (signed link): nothing was charged and
+     * the registration can be paid again without filling in the form.
+     */
+    public function cancelled(Request $request): Response
+    {
+        $registration = Registration::with('players')->where('reference', (string) $request->query('registration'))->firstOrFail();
+        $canRetry = $registration->type->isPaid() && $registration->status === RegistrationStatus::Pending;
+
+        return Inertia::render('RegistrationReceived', [
+            'summary' => [
+                ...$this->summary($registration),
+                'state' => $canRetry ? 'cancelled' : 'received',
+                'retryUrl' => $canRetry ? RegistrationCheckout::retryUrl($registration) : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Pay a pending registration again (signed link from the cancelled page): a
+     * new Checkout Session. Paid ones, and families that already have a
+     * subscription, go to the thank-you page instead.
+     */
+    public function pay(string $registration, RegistrationCheckout $checkout): HttpResponse
+    {
+        $registration = Registration::with(['family', 'players'])->where('reference', $registration)->firstOrFail();
+
+        abort_unless($registration->type->isPaid(), 404);
+
+        if ($registration->status !== RegistrationStatus::Pending || $registration->family->subscribed(RegistrationCheckout::SUBSCRIPTION_TYPE)) {
+            return redirect(Localization::pageUrl('register_success'));
+        }
+
+        // A 409 for Inertia visits (the browser leaves for Stripe), a redirect otherwise.
+        return Inertia::location($checkout->start($registration));
     }
 
     /**
@@ -156,18 +224,43 @@ class RegistrationController extends Controller
     }
 
     /**
-     * To the club and to the family. A mail failure never loses the registration:
-     * it is stored already, the error is logged.
+     * What the thank-you page shows: no personal data beyond first names.
+     *
+     * @return array{type: string, trainingDate: string|null, players: list<array{name: string, category: string}>}
      */
-    private function sendEmails(Registration $registration): void
+    private function summary(Registration $registration): array
+    {
+        return [
+            'type' => $registration->type->value,
+            'trainingDate' => $registration->preferred_training_date?->locale(app()->getLocale())->translatedFormat(__('registration.mail_date_format')),
+            'players' => $registration->players->map(fn ($player): array => [
+                'name' => $player->first_name,
+                'category' => $player->category,
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * A mail failure never loses the registration: it is stored already, the
+     * error is logged.
+     */
+    private function sendClubEmail(Registration $registration): void
     {
         $clubAddress = config('club.registrations_email') ?: config('club.email') ?: config('mail.from.address');
 
         try {
             Mail::to($clubAddress)->send(new RegistrationSubmitted($registration));
+        } catch (Throwable $exception) {
+            Log::error('Registration email to the club could not be sent', ['reference' => $registration->reference, 'exception' => $exception->getMessage()]);
+        }
+    }
+
+    private function sendGuardianEmail(Registration $registration): void
+    {
+        try {
             Mail::to($registration->guardian_email)->send(new RegistrationConfirmation($registration));
         } catch (Throwable $exception) {
-            Log::error('Registration emails could not be sent', ['reference' => $registration->reference, 'exception' => $exception->getMessage()]);
+            Log::error('Registration confirmation could not be sent', ['reference' => $registration->reference, 'exception' => $exception->getMessage()]);
         }
     }
 }

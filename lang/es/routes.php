@@ -17,6 +17,7 @@ return [
     'register' => 'inscripcion',
     'register_success' => 'inscripcion/completada',
     'register_cancelled' => 'inscripcion/cancelada',
+    'register_pay' => 'inscripcion/pago/{registration}',
     'free_training' => 'entrenamiento-gratis',
     'free_training_thanks' => 'entrenamiento-gratis/gracias',
     'contact' => 'contacto',
