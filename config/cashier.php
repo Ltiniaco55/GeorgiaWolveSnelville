@@ -49,7 +49,14 @@ return [
     'webhook' => [
         'secret' => env('STRIPE_WEBHOOK_SECRET'),
         'tolerance' => env('STRIPE_WEBHOOK_TOLERANCE', 300),
-        'events' => WebhookCommand::DEFAULT_EVENTS,
+        // Cashier's own events plus ours: the completed Checkout and the renewal
+        // charges (app/Listeners). The production endpoint must receive them all.
+        'events' => [
+            ...WebhookCommand::DEFAULT_EVENTS,
+            'checkout.session.completed',
+            'invoice.paid',
+            'invoice.payment_failed',
+        ],
     ],
 
     /*

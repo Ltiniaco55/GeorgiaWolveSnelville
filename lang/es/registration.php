@@ -181,6 +181,15 @@ return [
 
     'mail_date_format' => 'l j \\d\\e F',
 
+    'payment_failed' => [
+        'subject' => 'No pudimos cobrar tu plan :plan · Georgia Wolves',
+        'intro' => 'Intentamos cobrar :amount de tu plan :plan y el pago no se completó.',
+        'retry' => 'No se ha cancelado nada: Stripe volverá a intentar el cobro en la tarjeta en los próximos días.',
+        'pay_now' => 'Para pagar ahora con otra tarjeta, abre esta página segura de Stripe:',
+        'button' => 'Pagar con otra tarjeta',
+        'contact' => 'Si tienes dudas o quieres cambiar la tarjeta de los próximos cobros, escribe al club:',
+    ],
+
     'mail' => [
         'club_subject' => 'Nueva inscripción: :type · :name',
         'club_intro' => 'Se ha recibido una inscripción nueva.',

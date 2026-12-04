@@ -17,6 +17,27 @@ El Checkout de Stripe de la inscripción (`app/Support/RegistrationCheckout.php`
 
 Por tanto, el importe no depende de la moneda, el idioma ni la ubicación del navegador. Una familia que paga desde México o con el navegador en español ve y paga lo mismo en USD. Lo comprueba `tests/Feature/RegistrationPaymentTest.php` ("Checkout always charges in USD…").
 
+## Georgia Wolves: webhooks de Stripe
+
+Stripe avisa en `POST /stripe/webhook` (Cashier). El endpoint de producción (Dashboard de Stripe → Developers → Webhooks, o `vendor/bin/sail artisan cashier:webhook`) debe suscribirse, además de los eventos propios de Cashier, a estos tres:
+
+- `checkout.session.completed`: la familia terminó de pagar en Checkout. Se crea la suscripción y la inscripción pasa a `active` (`app/Listeners/CompleteRegistrationCheckout.php`).
+- `invoice.paid`: se cobró una renovación. El cobro se guarda en `subscription_payments` y la inscripción vuelve a estar al día (`active`). La factura de $0 que crea la suscripción no se cuenta, porque ya se cobró en el Checkout.
+- `invoice.payment_failed`: falló un cobro. La inscripción pasa a `past_due`, se guarda el motivo y se manda a la familia un email por cada intento fallido. No se cancela nada, porque Stripe reintenta el cobro.
+
+La lista está en `config/cashier.php` > `webhook.events`.
+
+Seguridad:
+
+- La firma de Stripe se comprueba con `STRIPE_WEBHOOK_SECRET`. Fuera de `local` y de los tests, si falta el secreto, se rechaza cualquier webhook con un 503.
+- Del cuerpo del webhook solo se usa el id del objeto. La sesión, la factura y la suscripción se vuelven a leer desde Stripe.
+- Si Stripe falla al releerlas, se responde 5xx para que reenvíe el evento.
+- Si la factura no es de ninguna inscripción nuestra, se anota un error en el log y se responde 200.
+
+En local: `stripe listen --forward-to localhost/stripe/webhook`, y el `whsec_…` que muestra va a `STRIPE_WEBHOOK_SECRET` en `.env`.
+
+**Pendiente:** `customer.subscription.deleted`. Cuando Stripe agota los reintentos y cancela la suscripción, la inscripción debe dejar de estar en `past_due`. Hasta que se implemente, se queda en `past_due` para siempre.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

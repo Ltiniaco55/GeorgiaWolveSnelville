@@ -181,6 +181,15 @@ return [
 
     'mail_date_format' => 'l, F j',
 
+    'payment_failed' => [
+        'subject' => 'We could not charge your :plan plan · Georgia Wolves',
+        'intro' => 'We tried to charge :amount for your :plan plan and the payment did not go through.',
+        'retry' => 'Nothing has been cancelled: Stripe will try your card again over the next few days.',
+        'pay_now' => 'To pay now with another card, open this secure Stripe page:',
+        'button' => 'Pay with another card',
+        'contact' => 'If you have any questions or want to change your card for the next charges, contact the club:',
+    ],
+
     'mail' => [
         'club_subject' => 'New registration: :type · :name',
         'club_intro' => 'A new registration has been received.',

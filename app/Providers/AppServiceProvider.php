@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\StripeWebhookController;
 use App\Models\Family;
 use App\Support\AgeGroup;
 use App\Support\BillingStartCalculator;
@@ -13,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Http\Controllers\WebhookController;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         // Built per resolution, so it always reflects config/billing.php.
         $this->app->bind(BillingStartCalculator::class, fn (): BillingStartCalculator => BillingStartCalculator::fromConfig());
         $this->app->bind(AgeGroup::class, fn (): AgeGroup => AgeGroup::fromConfig());
+
+        // Cashier's /stripe/webhook route, with the signature required outside local and tests.
+        $this->app->bind(WebhookController::class, StripeWebhookController::class);
     }
 
     /**

@@ -23,6 +23,11 @@ final class FakeStripe implements ClientInterface
      */
     public array $requests = [];
 
+    /**
+     * @var array<string, array{status: int, type: string}>
+     */
+    private array $errors = [];
+
     public static function install(): self
     {
         $fake = new self;
@@ -37,6 +42,17 @@ final class FakeStripe implements ClientInterface
     public function on(string $method, string $path, array|Closure $response): self
     {
         $this->responses[strtoupper($method).' '.$path] = $response;
+
+        return $this;
+    }
+
+    /**
+     * Answers this endpoint with a Stripe error, such as a 404 for an object
+     * that does not exist.
+     */
+    public function onError(string $method, string $path, int $status, string $type = 'invalid_request_error'): self
+    {
+        $this->errors[strtoupper($method).' '.$path] = ['status' => $status, 'type' => $type];
 
         return $this;
     }
@@ -58,6 +74,10 @@ final class FakeStripe implements ClientInterface
     {
         $key = strtoupper($method).' '.parse_url($absUrl, PHP_URL_PATH);
         $this->requests[] = ['method' => strtoupper($method), 'path' => (string) parse_url($absUrl, PHP_URL_PATH), 'params' => $params ?? []];
+
+        if (isset($this->errors[$key])) {
+            return [json_encode(['error' => ['type' => $this->errors[$key]['type'], 'message' => "FakeStripe error for {$key}"]]), $this->errors[$key]['status'], []];
+        }
 
         if (! isset($this->responses[$key])) {
             return [json_encode(['error' => ['type' => 'api_error', 'message' => "FakeStripe has no response for {$key}"]]), 500, []];
