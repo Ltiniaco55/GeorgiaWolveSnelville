@@ -105,7 +105,10 @@ class RegistrationCheckout
             $lineItems[] = ['price' => config('billing.stripe_prices.uniform'), 'quantity' => $uniformCount];
         }
 
+        // Always USD: the session's currency is fixed and Adaptive Pricing (local
+        // currency by the customer's location) is off, whatever the browser says.
         $parameters = [
+            'currency' => config('billing.currency'),
             'client_reference_id' => $registration->reference,
             'locale' => $locale,
             'metadata' => $metadata,
@@ -125,7 +128,6 @@ class RegistrationCheckout
             return [
                 ...$parameters,
                 'mode' => Session::MODE_SETUP,
-                'currency' => config('billing.currency'),
                 'setup_intent_data' => ['metadata' => $metadata],
             ];
         }
@@ -133,6 +135,7 @@ class RegistrationCheckout
         return [
             ...$parameters,
             'mode' => Session::MODE_PAYMENT,
+            'adaptive_pricing' => ['enabled' => false],
             'line_items' => $lineItems,
             'payment_intent_data' => [
                 'setup_future_usage' => 'off_session',

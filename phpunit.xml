@@ -34,11 +34,11 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <env name="STRIPE_KEY" value="pk_test_fake"/>
-        <env name="STRIPE_SECRET" value="sk_test_fake"/>
-        <env name="STRIPE_WEBHOOK_SECRET" value=""/>
-        <env name="STRIPE_PRICE_MONTHLY" value="price_monthly"/>
-        <env name="STRIPE_PRICE_ANNUAL" value="price_annual"/>
-        <env name="STRIPE_PRICE_UNIFORM" value="price_uniform"/>
+        <env name="STRIPE_KEY" value="pk_test_fake" force="true"/>
+        <env name="STRIPE_SECRET" value="sk_test_fake" force="true"/>
+        <env name="STRIPE_WEBHOOK_SECRET" value="" force="true"/>
+        <env name="STRIPE_PRICE_MONTHLY" value="price_monthly" force="true"/>
+        <env name="STRIPE_PRICE_ANNUAL" value="price_annual" force="true"/>
+        <env name="STRIPE_PRICE_UNIFORM" value="price_uniform" force="true"/>
     </php>
 </phpunit>

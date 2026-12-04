@@ -134,6 +134,25 @@ test('joining after the 15th without uniforms only saves the card', function () 
         ->and($parameters['custom_text']['submit']['message'])->toBe('Annual plan: next charge of $2,000 on December 1, 2026, then it renews automatically.');
 });
 
+test('Checkout always charges in USD, whatever the family language or location', function (string $date, string $mode) {
+    joinOn($date);
+    $registration = paidRegistration('monthly', 'es');
+
+    if ($mode === 'setup') {
+        $registration->players->each->update(['needs_uniform' => false]);
+        $registration->load('players');
+    }
+
+    $parameters = app(RegistrationCheckout::class)->sessionParameters($registration, CarbonImmutable::now('America/New_York'));
+
+    expect($parameters['mode'])->toBe($mode)
+        ->and($parameters['currency'])->toBe('usd');
+
+    if ($mode === 'payment') {
+        expect($parameters['adaptive_pricing'])->toBe(['enabled' => false]);
+    }
+})->with(['paying now' => ['2026-11-10', 'payment'], 'card only' => ['2026-11-24', 'setup']]);
+
 test('joining the annual plan by the 15th pays the year now and renews 12 months later', function () {
     joinOn('2026-11-15');
     $registration = paidRegistration('annual');

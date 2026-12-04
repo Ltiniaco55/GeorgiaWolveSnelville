@@ -7,6 +7,16 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Georgia Wolves: pagos siempre en USD
+
+El Checkout de Stripe de la inscripción (`app/Support/RegistrationCheckout.php`) cobra siempre en dólares (`config/billing.php` > `currency`):
+
+- Cada sesión fija `currency: usd`, también en modo `setup` (solo guardar la tarjeta).
+- En modo `payment`, la sesión desactiva Adaptive Pricing (`adaptive_pricing.enabled = false`). Así Stripe no convierte el precio a la moneda local aunque esté activado en el Dashboard.
+- El idioma del Checkout (`locale`) es el del formulario (inglés o español) y solo cambia los textos, no la moneda.
+
+Por tanto, el importe no depende de la moneda, el idioma ni la ubicación del navegador. Una familia que paga desde México o con el navegador en español ve y paga lo mismo en USD. Lo comprueba `tests/Feature/RegistrationPaymentTest.php` ("Checkout always charges in USD…").
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
