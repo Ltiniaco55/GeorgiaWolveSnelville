@@ -147,3 +147,31 @@ test('the forms allow 5 submissions a minute per IP', function () {
 
     $this->post('/register', ['website' => 'bot'])->assertTooManyRequests();
 });
+
+test('live validation checks only the fields asked for and never stores a registration', function () {
+    $precognition = ['Precognition' => 'true', 'Accept' => 'application/json'];
+
+    $this->withHeaders([...$precognition, 'Precognition-Validate-Only' => 'guardian.email'])
+        ->post('/es/inscripcion', registrationData(overrides: ['guardian' => ['email' => 'x'], 'signature_name' => '']))
+        ->assertUnprocessable()
+        ->assertHeader('Precognition', 'true')
+        ->assertExactJsonStructure(['message', 'errors' => ['guardian.email']])
+        ->assertJson(['errors' => ['guardian.email' => ['Escribe un email válido.']]]);
+
+    $this->withHeaders($precognition)
+        ->post('/register', registrationData())
+        ->assertNoContent();
+
+    expect(Registration::count())->toBe(0);
+    Mail::assertNothingSent();
+});
+
+test('live validation has its own limit and does not use up the 5 submissions a minute', function () {
+    foreach (range(1, 20) as $attempt) {
+        $this->withHeaders(['Precognition' => 'true', 'Precognition-Validate-Only' => 'guardian.email', 'Accept' => 'application/json'])
+            ->post('/register', ['guardian' => ['email' => 'x']])
+            ->assertUnprocessable();
+    }
+
+    $this->flushHeaders()->post('/register', registrationData())->assertRedirect('/register/success');
+});

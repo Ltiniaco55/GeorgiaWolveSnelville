@@ -20,7 +20,6 @@ return [
         'paid' => 'Cuéntanos sobre tus jugadores y sobre ti, y luego paga en la página segura de Stripe. Nunca vemos tu tarjeta.',
     ],
     'required_note' => 'Los campos con * son obligatorios.',
-    'errors_title' => 'Revisa estos campos:',
 
     'steps' => [
         'plan' => 'Plan',

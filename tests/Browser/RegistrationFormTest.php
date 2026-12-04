@@ -36,25 +36,60 @@ function visitRegistration(string $url, array $options = []): mixed
     return $page;
 }
 
-test('sending it empty lists the errors in page order, focuses the list and marks the fields', function () {
+test('no errors show on load; sending it empty scrolls to the first missing field, focuses it and only then marks the fields', function () {
+    $page = visitRegistration('/es/inscripcion?plan=monthly');
+
+    expect($page->script('() => [document.querySelectorAll("[aria-invalid]").length, document.querySelectorAll("[data-test=\'field-error\'], .gw-reg__error").length]'))
+        ->toBe([0, 0]);
+
+    $page->click('[data-test="registration-submit"]');
+    $page->script(<<<'JS'
+        async () => {
+            const deadline = Date.now() + 10000;
+            while (!document.querySelector('[aria-invalid="true"]') && Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+    JS);
+
+    // The plan is already chosen: the first field with a problem is player 1's first name.
+    expect($page->script('() => document.querySelector("[data-test=\'error-summary\'], [role=\'alert\']")'))->toBeNull()
+        ->and($page->script('() => document.activeElement.id'))->toBe('f-players-0-first_name')
+        ->and($page->script('() => { const box = document.activeElement.getBoundingClientRect(); return window.scrollY > 0 && box.top >= 0 && box.bottom <= window.innerHeight; }'))->toBeTrue()
+        ->and($page->script('() => document.querySelector("#f-players-0-first_name-error").textContent.trim()'))->toBe('Rellena el campo nombre del jugador 1.')
+        ->and($page->script('() => [document.querySelector("#f-guardian-email").getAttribute("aria-invalid"), document.querySelector("#f-guardian-email").getAttribute("aria-describedby")]'))
+        ->toBe(['true', 'f-guardian-email-error'])
+        ->and($page->script('() => [document.querySelector("#f-accepts_terms").getAttribute("aria-invalid"), document.querySelector("#f-accepts_terms").getAttribute("aria-describedby")]'))
+        ->toBe(['true', 'f-accepts_terms-error']);
+});
+
+test('after the first submit, a field loses its red as soon as it is valid', function () {
     $page = visitRegistration('/register?plan=monthly');
 
     $page->click('[data-test="registration-submit"]');
     $page->script(<<<'JS'
         async () => {
             const deadline = Date.now() + 10000;
-            while (!document.querySelector('[data-test="error-summary"]') && Date.now() < deadline) {
+            while (!document.querySelector('#f-guardian-email[aria-invalid="true"]') && Date.now() < deadline) {
                 await new Promise((resolve) => setTimeout(resolve, 50));
             }
-            await new Promise((resolve) => setTimeout(resolve, 100));
         }
     JS);
 
-    expect($page->script('() => document.activeElement.dataset.test'))->toBe('error-summary')
-        ->and($page->script('() => [...document.querySelectorAll("[data-test=\'error-summary\'] li")].slice(0, 2).map((item) => item.textContent.trim())'))
-        ->toBe(['Please fill in player 1 first name.', 'Please fill in player 1 last name.'])
-        ->and($page->script('() => [document.querySelector("#f-guardian-email").getAttribute("aria-invalid"), document.querySelector("#f-guardian-email").getAttribute("aria-describedby")]'))
-        ->toBe(['true', 'f-guardian-email-error']);
+    $page->type('#f-guardian-email', 'ana@example.com');
+    $page->script(<<<'JS'
+        async () => {
+            const deadline = Date.now() + 10000;
+            while (document.querySelector('#f-guardian-email[aria-invalid="true"]') && Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+        }
+    JS);
+
+    expect($page->script('() => [document.querySelector("#f-guardian-email").getAttribute("aria-invalid"), document.querySelector("#f-guardian-email-error")]'))
+        ->toBe([null, null])
+        ->and($page->script('() => document.querySelector("#f-players-0-first_name").getAttribute("aria-invalid")'))->toBe('true');
 });
 
 test('players can be added and removed, and the uniform size only shows when the uniform is needed', function () {

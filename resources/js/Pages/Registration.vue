@@ -14,10 +14,13 @@ import { useTranslations } from '../Composables/useTranslations';
  * one), emergency contact, the photos-and-videos choice (media release, an
  * explicit yes or no) and the agreements with a typed signature.
  *
- * Validation happens on the server (StoreRegistrationRequest); its errors show
- * under each field and in a summary at the top that gets the focus. Prices, the
- * day-15 figures, the training days and the accepted birth years come from the
- * server. `website` is a hidden honeypot.
+ * Validation happens on the server (StoreRegistrationRequest), also while
+ * typing (Precognition): the rules and messages live only there. Nothing is
+ * shown in red until the first submit; then the page scrolls to the first
+ * field with an error (in page order), focuses it, and from then on each field
+ * is validated again as it changes. Prices, the day-15 figures, the training
+ * days and the accepted birth years come from the server. `website` is a
+ * hidden honeypot.
  */
 const props = defineProps({
     /** free_trial | monthly | annual */
@@ -66,6 +69,8 @@ const kind = isFreeTrial ? 'free_trial' : 'paid';
 
 const newPlayer = () => ({ first_name: '', last_name: '', date_of_birth: '', gender: '', medical_notes: '', needs_uniform: true, shirt_size: '' });
 
+const submitUrl = isFreeTrial ? navigation.value.free_training : navigation.value.register;
+
 const form = useForm({
     plan: isFreeTrial ? undefined : props.type,
     preferred_training_date: isFreeTrial ? (props.trainingDates[0]?.value ?? '') : undefined,
@@ -81,26 +86,90 @@ const form = useForm({
     signature_name: '',
     marketing_opt_in: false,
     website: '',
-});
+})
+    .withPrecognition('post', submitUrl)
+    .setValidationTimeout(500)
+    // The plan or the training day, whichever this template does not have, is left out.
+    .transform((data) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)));
 
-const summary = ref(null);
+/** Errors only show (and fields are only validated as they change) after the first submit. */
+const submitted = ref(false);
 const fieldId = (key) => `f-${key.replace(/\./g, '-')}`;
-// In the order the fields appear on the page.
-const errorList = computed(() => {
-    const position = (key) => {
-        const element = document.getElementById(fieldId(key));
-
-        return element ? [...document.querySelectorAll('[data-test="registration-form"] [id]')].indexOf(element) : Number.MAX_SAFE_INTEGER;
-    };
-
-    return Object.entries(form.errors).sort(([a], [b]) => position(a) - position(b));
-});
 
 /**
  * @param {string} key
  */
 function error(key) {
-    return form.errors[key] ?? '';
+    return submitted.value ? (form.errors[key] ?? '') : '';
+}
+
+/**
+ * The form key of a control: radios by their name, the rest by their id
+ * ("f-players-0-first_name" → "players.0.first_name") or data-field.
+ *
+ * @param {HTMLElement} control
+ * @returns {string|null}
+ */
+function fieldKey(control) {
+    if (control.dataset.field) {
+        return control.dataset.field;
+    }
+
+    if (control.type === 'radio') {
+        return control.name;
+    }
+
+    return control.id?.startsWith('f-') && control.id !== 'f-website' ? control.id.slice(2).replace(/-/g, '.') : null;
+}
+
+/**
+ * After the first submit, each field is validated again on the server as it
+ * changes, so its red goes away as soon as it is valid.
+ *
+ * @param {Event} event
+ */
+function revalidate(event) {
+    const key = submitted.value ? fieldKey(event.target) : null;
+
+    if (!key) {
+        return;
+    }
+
+    if (key.endsWith('.needs_uniform')) {
+        const size = key.replace(/needs_uniform$/, 'shirt_size');
+
+        event.target.checked ? form.validate({ only: [size] }) : form.forgetError(size);
+
+        return;
+    }
+
+    form.validate(key);
+}
+
+/**
+ * Scrolls to the first field with an error, in page order (players added on
+ * the fly included), and focuses it. Radio and checkbox groups scroll to their
+ * question and focus their first option.
+ */
+function focusFirstError() {
+    const first = Object.keys(form.errors)
+        .filter((key) => key !== 'website')
+        .map((key) => document.getElementById(fieldId(key)))
+        .filter(Boolean)
+        .reduce((earliest, element) => (!earliest || earliest.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING ? element : earliest), null);
+
+    if (!first) {
+        return;
+    }
+
+    const isControl = first.matches('input, select, textarea');
+    const isGroup = !isControl || first.matches('[type="radio"], [type="checkbox"]');
+    const target = isGroup ? (first.closest('[data-field-group]') ?? first.closest('fieldset') ?? first) : first;
+    const control = isControl ? first : target.querySelector('input, select, textarea');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    control?.focus({ preventScroll: true });
 }
 
 function addPlayer() {
@@ -113,6 +182,34 @@ function addPlayer() {
  */
 function removePlayer(index) {
     form.players.splice(index, 1);
+
+    if (!submitted.value) {
+        return;
+    }
+
+    // The errors of the players after it move up one place; its own go away.
+    const errors = {};
+
+    for (const [key, message] of Object.entries(form.errors)) {
+        const [, position, field] = key.match(/^players\.(\d+)\.(.+)$/) ?? [];
+
+        if (position === undefined) {
+            errors[key] = message;
+        } else if (Number(position) !== index) {
+            errors[Number(position) > index ? `players.${position - 1}.${field}` : key] = message;
+        }
+    }
+
+    form.validator().reset();
+    form.clearErrors();
+    form.setError(errors);
+
+    // Their messages name the player by number: ask the server for them again.
+    const moved = Object.keys(errors).filter((key) => key.startsWith('players.'));
+
+    if (moved.length) {
+        form.validate({ only: moved });
+    }
 }
 
 /**
@@ -128,15 +225,14 @@ function aroundLink(key) {
 }
 
 function submit() {
-    form.transform((data) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))).post(
-        isFreeTrial ? navigation.value.free_training : navigation.value.register,
-        {
-            // Stay put only when there are errors (the summary gets the focus); the
-            // thank-you page opens at the top.
-            preserveScroll: (response) => Object.keys(response.props.errors ?? {}).length > 0,
-            onError: () => nextTick(() => summary.value?.focus()),
-        },
-    );
+    submitted.value = true;
+
+    form.post(submitUrl, {
+        // Stay put when there are errors (the page then scrolls to the first one);
+        // the thank-you page opens at the top. Paid plans go on to Stripe Checkout.
+        preserveScroll: (response) => Object.keys(response.props.errors ?? {}).length > 0,
+        onError: () => nextTick(focusFirstError),
+    });
 }
 
 const agreements = computed(() => [
@@ -162,17 +258,8 @@ const agreements = computed(() => [
     </section>
 
     <HomePanel tone="light" class="gw-reg-body" aria-labelledby="registration-title">
-        <form class="gw-reg" novalidate data-test="registration-form" @submit.prevent="submit">
+        <form class="gw-reg" novalidate data-test="registration-form" @submit.prevent="submit" @input="revalidate" @change="revalidate">
             <p class="text-sm text-gw-black/70">{{ t('registration.required_note') }}</p>
-
-            <div v-if="errorList.length" ref="summary" class="gw-reg__summary" tabindex="-1" role="alert" data-test="error-summary">
-                <p class="font-semibold">{{ t('registration.errors_title') }}</p>
-                <ul>
-                    <li v-for="[key, message] in errorList" :key="key">
-                        <a :href="`#${fieldId(key)}`">{{ message }}</a>
-                    </li>
-                </ul>
-            </div>
 
             <!-- Honeypot: hidden from people and assistive technology. -->
             <div class="gw-reg__trap" aria-hidden="true">
@@ -204,7 +291,7 @@ const agreements = computed(() => [
             </fieldset>
 
             <!-- Training day (free trial) -->
-            <fieldset v-else class="gw-reg__card" data-test="date-step">
+            <fieldset v-else class="gw-reg__card" data-test="date-step" :aria-describedby="error('preferred_training_date') ? 'date-error' : undefined">
                 <legend class="gw-reg__legend">{{ t('registration.steps.date') }}</legend>
                 <p class="gw-reg__note">{{ t('registration.date.hint', { time: t('registration.date.time') }) }}</p>
                 <div class="gw-reg__grid gw-reg__grid--3" role="radiogroup" :aria-label="t('registration.date.label')">
@@ -215,11 +302,12 @@ const agreements = computed(() => [
                             type="radio"
                             name="preferred_training_date"
                             :value="date.value"
+                            :aria-invalid="error('preferred_training_date') ? 'true' : undefined"
                         />
                         <span class="font-semibold">{{ date.label }}</span>
                     </label>
                 </div>
-                <p v-if="error('preferred_training_date')" class="gw-reg__error">{{ error('preferred_training_date') }}</p>
+                <p v-if="error('preferred_training_date')" id="date-error" class="gw-reg__error">{{ error('preferred_training_date') }}</p>
             </fieldset>
 
             <!-- Players -->
@@ -270,7 +358,7 @@ const agreements = computed(() => [
 
                     <div v-if="!isFreeTrial" class="gw-reg__grid gw-reg__grid--2">
                         <label class="gw-choice self-end">
-                            <input v-model="player.needs_uniform" type="checkbox" />
+                            <input v-model="player.needs_uniform" type="checkbox" :data-field="`players.${index}.needs_uniform`" />
                             <span class="font-semibold">{{ t('registration.players.needs_uniform') }}</span>
                         </label>
                         <FormField
@@ -378,7 +466,7 @@ const agreements = computed(() => [
                 <p class="font-semibold">{{ t('registration.media.question') }} <span class="text-[#b42318]" aria-hidden="true">*</span></p>
                 <div class="gw-reg__grid gw-reg__grid--2">
                     <label v-for="choice in ['yes', 'no']" :key="choice" class="gw-choice" :data-test="`media-${choice}`">
-                        <input :id="choice === 'yes' ? fieldId('media_release') : undefined" v-model="form.media_release" type="radio" name="media_release" :value="choice" required />
+                        <input :id="choice === 'yes' ? fieldId('media_release') : undefined" v-model="form.media_release" type="radio" name="media_release" :value="choice" :aria-invalid="error('media_release') ? 'true' : undefined" required />
                         <span class="font-semibold">{{ t(`registration.media.${choice}`) }}</span>
                     </label>
                 </div>
@@ -392,9 +480,16 @@ const agreements = computed(() => [
             <fieldset class="gw-reg__card" data-test="agreements-step">
                 <legend class="gw-reg__legend">{{ t('registration.steps.agreements') }}</legend>
                 <div class="flex flex-col gap-3">
-                    <div v-for="agreement in agreements" :key="agreement.key">
+                    <div v-for="agreement in agreements" :key="agreement.key" data-field-group>
                         <label class="gw-choice">
-                            <input :id="fieldId(agreement.key)" v-model="form[agreement.key]" type="checkbox" :aria-invalid="error(agreement.key) ? 'true' : undefined" required />
+                            <input
+                                :id="fieldId(agreement.key)"
+                                v-model="form[agreement.key]"
+                                type="checkbox"
+                                :aria-invalid="error(agreement.key) ? 'true' : undefined"
+                                :aria-describedby="error(agreement.key) ? `${fieldId(agreement.key)}-error` : undefined"
+                                required
+                            />
                             <span>
                                 {{ aroundLink(agreement.text)[0]
                                 }}<a :href="agreement.link" target="_blank" rel="noopener" class="font-semibold underline"
@@ -402,7 +497,7 @@ const agreements = computed(() => [
                                 >{{ aroundLink(agreement.text)[1] }} <span class="text-[#b42318]" aria-hidden="true">*</span>
                             </span>
                         </label>
-                        <p v-if="error(agreement.key)" class="gw-reg__error">{{ error(agreement.key) }}</p>
+                        <p v-if="error(agreement.key)" :id="`${fieldId(agreement.key)}-error`" class="gw-reg__error">{{ error(agreement.key) }}</p>
                     </div>
 
                     <FormField v-slot="field" :id="fieldId('signature_name')" :label="t('registration.fields.signature')" :hint="t('registration.agreements.signature_hint')" :error="error('signature_name')" required>
@@ -568,25 +663,6 @@ const agreements = computed(() => [
     box-shadow: var(--shadow-gw-raised-light-sm);
     font-weight: 600;
     cursor: pointer;
-}
-
-.gw-reg__summary {
-    padding: 20px 24px;
-    border: 2px solid #b42318;
-    border-radius: 20px;
-    background: #fff4f2;
-    color: #7a1a12;
-}
-
-.gw-reg__summary ul {
-    margin-top: 8px;
-    padding-left: 20px;
-    list-style: disc;
-}
-
-.gw-reg__summary a {
-    color: inherit;
-    text-decoration: underline;
 }
 
 .gw-reg__trap {

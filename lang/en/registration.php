@@ -20,7 +20,6 @@ return [
         'paid' => 'Tell us about your players and yourself, then pay on Stripe\'s secure page. We never see your card.',
     ],
     'required_note' => 'Fields marked * are required.',
-    'errors_title' => 'Please check these fields:',
 
     'steps' => [
         'plan' => 'Plan',

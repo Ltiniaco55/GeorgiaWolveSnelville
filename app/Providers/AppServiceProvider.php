@@ -45,7 +45,11 @@ class AppServiceProvider extends ServiceProvider
         Cashier::useCustomerModel(Family::class);
 
         // Public forms (registrations, later contact): 5 submissions a minute per IP.
-        RateLimiter::for('forms', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
+        // Live validation while typing (Precognition) has its own, wider limit: those
+        // requests stop after validation (HandlePrecognitiveRequests) and save nothing.
+        RateLimiter::for('forms', fn (Request $request): Limit => $request->header('Precognition') === 'true'
+            ? Limit::perMinute(120)->by("validate|{$request->ip()}")
+            : Limit::perMinute(5)->by($request->ip()));
     }
 
     /**
