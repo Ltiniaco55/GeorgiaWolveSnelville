@@ -38,7 +38,15 @@ const props = defineProps({
         type: Object,
         required: true,
     },
-    /** Up to 9 photos with the parents' media release (Photo::toCard). */
+    /**
+     * Photos in fixed places (ResponsiveImages): hero, coachThumbnail, coach,
+     * categories (by name: U6…U14) and faq.
+     */
+    images: {
+        type: Object,
+        required: true,
+    },
+    /** Gallery photos for the cursor trail (Photo::visible, Photo::toCard). */
     galleryPhotos: {
         type: Array,
         default: () => [],
@@ -67,21 +75,21 @@ const isIntroPlaying = ref(shouldPlayBrandIntro(props.forceIntro));
     <div class="relative">
         <div class="pointer-events-none absolute inset-x-0 top-0 h-svh" aria-hidden="true" data-site-hero />
 
-        <HeroSection :intro-playing="isIntroPlaying" />
+        <HeroSection :intro-playing="isIntroPlaying" :photo="images.hero" :coach-photo="images.coachThumbnail" />
 
         <AchievementsTicker />
 
-        <CategoriesSection />
+        <CategoriesSection :photos="images.categories" />
 
         <PricingSection :pricing="pricing" />
 
-        <CoachSection />
+        <CoachSection :photo="images.coach" />
 
         <LeaguesStrip :leagues="$page.props.leagues ?? []" :partners="partners" />
 
         <GalleryTrail :photos="galleryPhotos" />
 
-        <FaqSection :faqs="faqs" />
+        <FaqSection :faqs="faqs" :photo="images.faq" />
 
         <FinalCta />
     </div>

@@ -20,7 +20,7 @@ return [
             'place' => 'South Gwinnett HS, Snellville',
             'free' => 'Primer entrenamiento gratis',
         ],
-        'photo_alt' => 'El entrenador, arrodillado bajo una carpa, habla con el equipo; los jugadores sonríen con su equipación amarilla y negra.',
+        'photo_alt' => 'Jugador de Georgia Wolves sonriendo con las manos en la cintura',
         'giant_name' => 'Georgia Wolves',
         'coach_card' => [
             'eyebrow' => 'Conoce al entrenador',
@@ -57,11 +57,11 @@ return [
             'body' => 'Cinco grupos de edad y una forma de jugar. Cada niño entrena con jugadores de su edad y su nivel.',
         ],
         'items' => [
-            ['name' => 'U6', 'ghost' => '06', 'title' => 'Primeros toques', 'body' => 'Juegos, coordinación y amor por el balón. Sesiones cortas llenas de juego.', 'ages' => '5–6 años'],
-            ['name' => 'U8', 'ghost' => '08', 'title' => 'Dominio del balón', 'body' => 'Regate, pase y las primeras ideas de jugar en equipo.', 'ages' => '7–8 años'],
-            ['name' => 'U10', 'ghost' => '10', 'title' => 'Jugar juntos', 'body' => 'Posiciones, partidos reducidos y los primeros partidos de liga.', 'ages' => '9–10 años'],
-            ['name' => 'U12', 'ghost' => '12', 'title' => 'Competir', 'body' => 'Táctica, preparación física y competición. Campeones de la GYSL Fall League.', 'ages' => '11–12 años'],
-            ['name' => 'U14', 'ghost' => '14', 'title' => 'Siguiente nivel', 'body' => 'Lectura del juego, liderazgo y preparación para el fútbol de high school.', 'ages' => '13–14 años'],
+            ['name' => 'U6', 'ghost' => '06', 'title' => 'Primeros toques', 'body' => 'Juegos, coordinación y amor por el balón. Sesiones cortas llenas de juego.', 'ages' => '5–6 años', 'photo_alt' => 'Niños pequeños jugando en el entrenamiento'],
+            ['name' => 'U8', 'ghost' => '08', 'title' => 'Dominio del balón', 'body' => 'Regate, pase y las primeras ideas de jugar en equipo.', 'ages' => '7–8 años', 'photo_alt' => 'Jugadores pequeños persiguiendo el balón'],
+            ['name' => 'U10', 'ghost' => '10', 'title' => 'Jugar juntos', 'body' => 'Posiciones, partidos reducidos y los primeros partidos de liga.', 'ages' => '9–10 años', 'photo_alt' => 'Dos jugadores conduciendo el balón en el entrenamiento'],
+            ['name' => 'U12', 'ghost' => '12', 'title' => 'Competir', 'body' => 'Táctica, preparación física y competición. Campeones de la GYSL Fall League.', 'ages' => '11–12 años', 'photo_alt' => 'Dos jugadores de Georgia Wolves atacando en un partido'],
+            ['name' => 'U14', 'ghost' => '14', 'title' => 'Siguiente nivel', 'body' => 'Lectura del juego, liderazgo y preparación para el fútbol de high school.', 'ages' => '13–14 años', 'photo_alt' => 'Jugador de Georgia Wolves disputando el balón'],
         ],
         'outro' => [
             'title' => '¿No sabes cuál',
@@ -126,7 +126,7 @@ return [
             'name' => 'Christian Tiniaco',
             'initials' => 'CT',
             'licence' => 'Licencia UEFA PRO',
-            'photo_alt' => 'El entrenador Christian Tiniaco hablando con sus jugadores',
+            'photo_alt' => 'Retrato del entrenador Christian Tiniaco',
             'bio' => 'Nació en Maracaibo, Venezuela. Debutó como profesional a los 17, jugó en Estados Unidos y en España, y entrena desde los 15.',
             'stats' => [
                 ['value' => 'UEFA PRO', 'label' => 'La licencia más alta'],
@@ -169,7 +169,7 @@ return [
         'eyebrow' => 'Preguntas frecuentes',
         'title_lead' => 'Preguntas,',
         'title_accent' => 'respondidas.',
-        'photo_alt' => 'Jugadores pequeños con equipación gris y medallas de campeones delante de la pancarta de la Gwinnett Youth Soccer League.',
+        'photo_alt' => 'Jugadores de Georgia Wolves haciendo piña',
     ],
 
     'final' => [

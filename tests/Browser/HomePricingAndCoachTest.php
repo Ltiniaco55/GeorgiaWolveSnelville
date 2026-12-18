@@ -108,8 +108,8 @@ test('the coach card tilts towards the pointer and shows the responsive photo', 
     JS);
 
     expect($state['tilted'])->toBeTrue()
-        ->and($state['photo'])->toStartWith('hero-team-talk-')
-        ->and($state['alt'])->toBe('Coach Christian Tiniaco talking to his players');
+        ->and($state['photo'])->toStartWith('christian-tiniaco-')
+        ->and($state['alt'])->toBe('Portrait of coach Christian Tiniaco');
 });
 
 test('the hero coach card links to the coach section', function () {

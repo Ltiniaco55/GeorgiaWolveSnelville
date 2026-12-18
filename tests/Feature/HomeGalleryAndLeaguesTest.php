@@ -1,13 +1,14 @@
 <?php
 
 use App\Enums\PhotoCategory;
+use App\Http\Controllers\HomeController;
 use App\Models\Photo;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * Home props of the "Associated leagues and partners" strip and the gallery.
  */
-test('the gallery only gets photos with the parents media release, in order, at most 9', function () {
+test('the gallery only gets photos with the parents media release, in order, up to the limit', function () {
     Photo::factory()->withoutMediaRelease()->create(['sort_order' => 0, 'title' => ['en' => 'Hidden', 'es' => 'Oculta']]);
     Photo::factory()->create(['sort_order' => 2, 'title' => ['en' => 'Second', 'es' => 'Segunda']]);
     Photo::factory()->create([
@@ -15,21 +16,20 @@ test('the gallery only gets photos with the parents media release, in order, at 
         'category' => PhotoCategory::Champions,
         'title' => ['en' => 'First', 'es' => 'Primera'],
         'alt' => ['en' => 'Players with the cup', 'es' => 'Jugadores con la copa'],
-        'image' => 'images/gallery/with-the-cup',
-        'width' => 420,
-        'height' => 385,
+        'image' => 'campeones-equipo-trofeo',
     ]);
-    Photo::factory()->count(10)->create(['sort_order' => 5]);
+    Photo::factory()->count(HomeController::GALLERY_LIMIT)->create(['sort_order' => 5]);
 
     $this->get('/')
         ->assertInertia(fn (Assert $page) => $page
-            ->has('galleryPhotos', 9)
+            ->has('galleryPhotos', HomeController::GALLERY_LIMIT)
             ->where('galleryPhotos.0.title', 'First')
             ->where('galleryPhotos.0.alt', 'Players with the cup')
             ->where('galleryPhotos.0.category', 'champions')
-            ->where('galleryPhotos.0.avif', 'http://localhost/images/gallery/with-the-cup.avif')
-            ->where('galleryPhotos.0.webp', 'http://localhost/images/gallery/with-the-cup.webp')
-            ->where('galleryPhotos.0.width', 420)
+            ->where('galleryPhotos.0.image.src', 'http://localhost/images/fotos/campeones-equipo-trofeo-800.webp')
+            ->where('galleryPhotos.0.image.srcset.avif', 'http://localhost/images/fotos/campeones-equipo-trofeo-480.avif 480w, http://localhost/images/fotos/campeones-equipo-trofeo-800.avif 800w, http://localhost/images/fotos/campeones-equipo-trofeo-1200.avif 1200w, http://localhost/images/fotos/campeones-equipo-trofeo-1920.avif 1920w')
+            ->where('galleryPhotos.0.width', 1920)
+            ->where('galleryPhotos.0.height', 1440)
             ->where('galleryPhotos.1.title', 'Second')
         );
 });

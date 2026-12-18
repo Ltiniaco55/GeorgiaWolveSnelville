@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import CtaButton from '../Components/CtaButton.vue';
 import HomePanel from '../Components/HomePanel.vue';
+import ResponsivePicture from '../Components/ResponsivePicture.vue';
 import SectionIntro from '../Components/SectionIntro.vue';
 import { useCursorTrail } from '../Composables/useCursorTrail';
 import { useTranslations } from '../Composables/useTranslations';
@@ -14,17 +15,19 @@ import { useTranslations } from '../Composables/useTranslations';
  * 1.6 s each, at most 14 at once. The trail is decorative (aria-hidden).
  *
  * Touch screens and reduced motion: a static grid of the first 6 photos, with
- * their alternative texts. CTA "View full gallery" → /gallery.
+ * their alternative texts (thumbnail-only photos are left out: the grid shows
+ * them too big). CTA "View full gallery" → /gallery.
  *
  * Photos come from the Photo model; the server only sends the ones with the
- * parents' media release. Without photos there is neither trail nor grid.
+ * parents' media release (or all of them in the local preview). Without photos
+ * there is neither trail nor grid. Trail photos are created on demand, so they
+ * never weigh on the first load.
  *
  * @typedef {Object} GalleryPhoto
  * @property {number} id
  * @property {string} title
  * @property {string} alt
- * @property {string} avif
- * @property {string} webp
+ * @property {import('../Components/ResponsivePicture.vue').ResponsiveImage} image
  * @property {number} width
  * @property {number} height
  */
@@ -45,7 +48,7 @@ const { trail, isActive } = useCursorTrail(area, { itemCount: Math.max(1, props.
 
 const hasPhotos = computed(() => props.photos.length > 0);
 const showsTrail = computed(() => isActive.value && hasPhotos.value);
-const gridPhotos = computed(() => props.photos.slice(0, 6));
+const gridPhotos = computed(() => props.photos.filter((photo) => !photo.image.thumbnailOnly).slice(0, 6));
 </script>
 
 <template>
@@ -65,24 +68,22 @@ const gridPhotos = computed(() => props.photos.slice(0, 6));
             </div>
 
             <div v-if="showsTrail" class="gw-gallery__trail" aria-hidden="true">
-                <picture
+                <ResponsivePicture
                     v-for="item in trail"
                     :key="item.id"
-                    class="gw-gallery__trail-item"
-                    :style="{ left: `${item.x}px`, top: `${item.y}px`, '--gw-rotation': `${item.rotation.toFixed(1)}deg` }"
+                    :image="photos[item.index].image"
+                    alt=""
+                    sizes="190px"
+                    loading="eager"
+                    picture-class="gw-gallery__trail-item"
+                    :picture-style="{ left: `${item.x}px`, top: `${item.y}px`, '--gw-rotation': `${item.rotation.toFixed(1)}deg` }"
                     data-test="trail-photo"
-                >
-                    <source type="image/avif" :srcset="photos[item.index].avif" />
-                    <img :src="photos[item.index].webp" alt="" :width="photos[item.index].width" :height="photos[item.index].height" decoding="async" />
-                </picture>
+                />
             </div>
 
             <ul v-else-if="hasPhotos" class="gw-gallery__grid gw-wrap" data-test="gallery-grid">
                 <li v-for="photo in gridPhotos" :key="photo.id">
-                    <picture>
-                        <source type="image/avif" :srcset="photo.avif" />
-                        <img :src="photo.webp" :alt="photo.alt" :width="photo.width" :height="photo.height" loading="lazy" decoding="async" />
-                    </picture>
+                    <ResponsivePicture :image="photo.image" :alt="photo.alt" sizes="(max-width: 760px) 50vw, 33vw" />
                 </li>
             </ul>
         </div>
@@ -125,14 +126,14 @@ const gridPhotos = computed(() => props.photos.slice(0, 6));
     pointer-events: none;
 }
 
-.gw-gallery__trail-item {
+.gw-gallery__trail :deep(.gw-gallery__trail-item) {
     position: absolute;
     width: 190px;
     height: 240px;
     animation: gw-trail 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.gw-gallery__trail-item img {
+.gw-gallery__trail :deep(.gw-gallery__trail-item img) {
     width: 100%;
     height: 100%;
     border-radius: 18px;
@@ -173,7 +174,7 @@ const gridPhotos = computed(() => props.photos.slice(0, 6));
     padding-bottom: 120px;
 }
 
-.gw-gallery__grid img {
+.gw-gallery__grid :deep(img) {
     width: 100%;
     aspect-ratio: 4 / 5;
     border-radius: 16px;

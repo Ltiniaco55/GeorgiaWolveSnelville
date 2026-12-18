@@ -25,9 +25,9 @@ class PhotoFactory extends Factory
             'title' => ['en' => ucfirst($title), 'es' => ucfirst($title)],
             'subtitle' => null,
             'alt' => ['en' => fake()->sentence(), 'es' => fake()->sentence()],
-            'image' => 'images/gallery/team-talk',
-            'width' => 382,
-            'height' => 420,
+            'image' => 'celebracion-gol',
+            'width' => 1600,
+            'height' => 2400,
             'has_media_release' => true,
             'sort_order' => 0,
         ];

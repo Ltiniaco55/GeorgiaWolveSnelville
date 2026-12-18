@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Photo;
-use Database\Seeders\PhotoSeeder;
 
 /**
  * Home, phase B part 3: the "Associated leagues and partners" strip and the
@@ -64,7 +63,7 @@ test('Joma and CER are placeholders, not links, until they have a logo and a URL
 });
 
 test('moving the mouse over the gallery leaves a trail of rotated photos that fade out', function () {
-    $this->seed(PhotoSeeder::class);
+    Photo::factory()->count(9)->sequence(fn ($sequence) => ['sort_order' => $sequence->index])->create();
 
     $page = visitHome(['viewport' => ['width' => 1440, 'height' => 900]]);
     $page->keys('@skip-intro', 'Escape');
@@ -84,7 +83,7 @@ test('moving the mouse over the gallery leaves a trail of rotated photos that fa
             }
             await new Promise((resolve) => requestAnimationFrame(resolve));
             const afterShortRun = count();
-            const rotations = [...document.querySelectorAll('[data-test="trail-photo"]')].map((item) => item.style.getPropertyValue('--gw-rotation'));
+            const rotations = [...document.querySelectorAll('[data-test="trail-photo"]')].map((item) => item.parentElement.style.getPropertyValue('--gw-rotation'));
             const decorative = document.querySelector('.gw-gallery__trail').getAttribute('aria-hidden');
 
             // A long run never keeps more than 14 at once.
@@ -108,7 +107,7 @@ test('moving the mouse over the gallery leaves a trail of rotated photos that fa
 });
 
 test('on touch screens the gallery is a static grid of photos with their alternative texts', function () {
-    $this->seed(PhotoSeeder::class);
+    Photo::factory()->count(9)->sequence(fn ($sequence) => ['sort_order' => $sequence->index])->create();
 
     $page = visitHome(['viewport' => ['width' => 390, 'height' => 844], 'isMobile' => true, 'hasTouch' => true]);
 
@@ -118,10 +117,10 @@ test('on touch screens the gallery is a static grid of photos with their alterna
 });
 
 test('photos without the media release never reach the page', function () {
-    Photo::factory()->withoutMediaRelease()->create(['image' => 'images/gallery/team-photo']);
+    Photo::factory()->withoutMediaRelease()->create(['image' => 'equipo-foto-oficial']);
 
     $page = visitHome(['viewport' => ['width' => 390, 'height' => 844], 'isMobile' => true, 'hasTouch' => true]);
 
     expect($page->script('() => document.querySelector("[data-test=\'gallery-grid\']")'))->toBeNull()
-        ->and($page->script('() => document.body.innerHTML.includes("team-photo")'))->toBeFalse();
+        ->and($page->script('() => document.body.innerHTML.includes("equipo-foto-oficial")'))->toBeFalse();
 });

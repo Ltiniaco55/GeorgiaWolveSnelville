@@ -12,8 +12,16 @@ import { useTranslations } from '../Composables/useTranslations';
  * tilt and the slow photo zoom (fine pointer, motion allowed). The hero's
  * "Meet the coach" card links here (#coach).
  *
- * The photo is the prototype's sample (the same as the hero) until the real one.
+ * The photo comes from the home's `images.coach` (ResponsiveImages).
  */
+const props = defineProps({
+    /** The coach's photo (ResponsiveImages). */
+    photo: {
+        type: Object,
+        default: null,
+    },
+});
+
 const page = usePage();
 const { t, tList } = useTranslations();
 const navigation = computed(() => page.props.navigation ?? {});
@@ -32,14 +40,11 @@ const coach = computed(() => {
         coachingCareer: tList(`${key}.coaching`),
         primaryCta: { label: t(`${key}.primary_cta`), href: '#pricing' },
         secondaryCta: { label: t(`${key}.secondary_cta`), href: navigation.value.about },
-        photo: '/images/home/hero-team-talk-566.webp',
+        photo: props.photo,
         photoAlt: t(`${key}.photo_alt`),
-        photoSrcset: {
-            avif: '/images/home/hero-team-talk-400.avif 400w, /images/home/hero-team-talk-566.avif 566w',
-            webp: '/images/home/hero-team-talk-400.webp 400w, /images/home/hero-team-talk-566.webp 566w',
-        },
         photoSizes: '(min-width: 1024px) 40vw, 100vw',
-        photoPosition: '70% 20%',
+        // christian-tiniaco: a head-and-shoulders portrait; keep the face in the crop.
+        photoPosition: '50% 30%',
     };
 });
 </script>

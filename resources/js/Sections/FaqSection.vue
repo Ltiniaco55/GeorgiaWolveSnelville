@@ -1,6 +1,7 @@
 <script setup>
 import FaqAccordion from '../Components/FaqAccordion.vue';
 import HomePanel from '../Components/HomePanel.vue';
+import ResponsivePicture from '../Components/ResponsivePicture.vue';
 import SectionIntro from '../Components/SectionIntro.vue';
 import { vReveal } from '../Composables/useReveal';
 import { useTranslations } from '../Composables/useTranslations';
@@ -16,6 +17,11 @@ defineProps({
     faqs: {
         type: Array,
         default: () => [],
+    },
+    /** The photo next to the accordion (ResponsiveImages). */
+    photo: {
+        type: Object,
+        required: true,
     },
 });
 
@@ -35,10 +41,7 @@ const { t } = useTranslations();
 
             <div class="gw-faq-grid">
                 <div v-reveal class="gw-faq-grid__photo">
-                    <picture>
-                        <source type="image/avif" srcset="/images/gallery/gysl-champions.avif" />
-                        <img src="/images/gallery/gysl-champions.webp" :alt="t('home.faq.photo_alt')" width="420" height="385" loading="lazy" decoding="async" />
-                    </picture>
+                    <ResponsivePicture :image="photo" :alt="t('home.faq.photo_alt')" sizes="(max-width: 900px) 100vw, 40vw" data-test="faq-photo" />
                 </div>
 
                 <FaqAccordion :items="faqs" />
@@ -65,10 +68,13 @@ const { t } = useTranslations();
     box-shadow: var(--shadow-gw-raised-light);
 }
 
-.gw-faq-grid__photo img {
+.gw-faq-grid__photo :deep(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+
+    /* equipo-pina: keep the players' heads in the wide mobile crop. */
+    object-position: 50% 40%;
 }
 
 @media (max-width: 900px) {

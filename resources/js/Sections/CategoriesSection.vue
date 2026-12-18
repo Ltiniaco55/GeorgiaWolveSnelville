@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import CtaButton from '../Components/CtaButton.vue';
 import HomePanel from '../Components/HomePanel.vue';
+import ResponsivePicture from '../Components/ResponsivePicture.vue';
 import SectionIntro from '../Components/SectionIntro.vue';
 import { useFinePointer } from '../Composables/useFinePointer';
 import { usePinnedHorizontal } from '../Composables/usePinnedHorizontal';
@@ -23,9 +24,29 @@ import { useTranslations } from '../Composables/useTranslations';
  * With reduced motion: a horizontal carousel (overflow-x, scroll-snap), no pinning,
  * no progress bar and no parallax.
  *
+ * Each category panel has a club photo behind it (`photos`, by category name),
+ * darkened so the big number and the text stay readable on top.
+ *
  * Keyboard: when a link inside a panel gets the focus while pinned, the page
  * scrolls to where that panel is in view (the track itself never scrolls).
  */
+const props = defineProps({
+    /** Category name (U6…U14) => photo (ResponsiveImages). */
+    photos: {
+        type: Object,
+        default: () => ({}),
+    },
+});
+
+/* Where the players are in each photo, so the crop keeps them. */
+const PHOTO_POSITIONS = {
+    U6: '50% 35%',
+    U8: '60% 35%',
+    U10: '40% 40%',
+    U12: '45% 50%',
+    U14: '50% 50%',
+};
+
 const page = usePage();
 const { t, tList } = useTranslations();
 const hasFinePointer = useFinePointer();
@@ -123,6 +144,15 @@ function onTrackFocusIn(event) {
                             @pointermove="onPanelPointerMove"
                             @pointerleave="onPanelPointerLeave"
                         >
+                            <ResponsivePicture
+                                v-if="props.photos[category.name]"
+                                :image="props.photos[category.name]"
+                                :alt="category.photo_alt"
+                                sizes="(max-width: 564px) 78vw, 440px"
+                                picture-class="gw-pane__photo"
+                                :style="{ objectPosition: PHOTO_POSITIONS[category.name] }"
+                                data-test="category-photo"
+                            />
                             <span class="gw-pane__ghost" aria-hidden="true">{{ category.ghost }}</span>
                             <p class="gw-pane__number" data-test="category-number">{{ category.name }}</p>
                             <h3 class="gw-pane__title">{{ category.title }}</h3>
@@ -257,6 +287,33 @@ function onTrackFocusIn(event) {
     background: var(--color-gw-neu-dark);
     box-shadow: 14px 14px 30px var(--color-gw-neu-dark-shade), -10px -10px 26px var(--color-gw-neu-dark-highlight);
     scroll-snap-align: start;
+
+    /* The photo sits at z-index -1, under the number, the ghost and the text. */
+    isolation: isolate;
+}
+
+/*
+ * Category photo: fills the panel, darkened, and faded into the panel colour at
+ * the top (behind the number) and at the bottom (behind the text).
+ */
+.gw-pane :deep(.gw-pane__photo) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.gw-pane :deep(.gw-pane__photo img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.5) saturate(0.85);
+}
+
+.gw-pane :deep(.gw-pane__photo)::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(22 22 22 / 0.75) 0%, rgb(22 22 22 / 0.1) 38%, rgb(22 22 22 / 0.35) 55%, rgb(22 22 22 / 0.95) 82%);
+    content: '';
 }
 
 .gw-cats--pinned .gw-pane {

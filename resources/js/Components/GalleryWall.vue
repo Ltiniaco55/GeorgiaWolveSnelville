@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTranslations } from '../Composables/useTranslations';
+import ResponsivePicture from './ResponsivePicture.vue';
 
 /**
  * Masonry wall of /gallery (docs/design/home-interacciones.md, "Página /gallery"),
@@ -159,10 +160,7 @@ onBeforeUnmount(() => {
                 data-test="wall-item"
             >
                 <button type="button" class="gw-wall__card" :aria-label="t('gallery.open', { title: photo.title })" @click="emit('open', photo.id)">
-                    <picture>
-                        <source type="image/avif" :srcset="photo.avif" />
-                        <img :src="photo.webp" alt="" :width="photo.width" :height="photo.height" loading="lazy" decoding="async" class="gw-wall__image" />
-                    </picture>
+                    <ResponsivePicture :image="photo.image" alt="" sizes="(min-width: 1100px) 25vw, (min-width: 700px) 33vw, 50vw" class="gw-wall__image" />
                     <span class="gw-wall__caption" aria-hidden="true">
                         <span class="gw-wall__tag">{{ labels[photo.category] }}</span>
                         <span class="gw-wall__title">{{ photo.title }}</span>
@@ -220,7 +218,7 @@ onBeforeUnmount(() => {
     outline-offset: 3px;
 }
 
-.gw-wall__image {
+:deep(.gw-wall__image) {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -278,7 +276,7 @@ onBeforeUnmount(() => {
         transform: none;
     }
 
-    .gw-wall__card:hover .gw-wall__image {
+    .gw-wall__card:hover :deep(.gw-wall__image) {
         transform: scale(1.06);
     }
 }
@@ -303,12 +301,12 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
     .gw-wall--ready,
     .gw-wall--ready .gw-wall__item,
-    .gw-wall__image,
+    :deep(.gw-wall__image),
     .gw-wall__caption {
         transition: none;
     }
 
-    .gw-wall__card:hover .gw-wall__image {
+    .gw-wall__card:hover :deep(.gw-wall__image) {
         transform: none;
     }
 }

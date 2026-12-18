@@ -7,6 +7,7 @@ use App\Models\Family;
 use App\Support\AgeGroup;
 use App\Support\BillingStartCalculator;
 use App\Support\Localization;
+use App\Support\ResponsiveImages;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         // Built per resolution, so it always reflects config/billing.php.
         $this->app->bind(BillingStartCalculator::class, fn (): BillingStartCalculator => BillingStartCalculator::fromConfig());
         $this->app->bind(AgeGroup::class, fn (): AgeGroup => AgeGroup::fromConfig());
+
+        // The photo manifest is read once per request.
+        $this->app->singleton(ResponsiveImages::class);
 
         // Cashier's /stripe/webhook route, with the signature required outside local and tests.
         $this->app->bind(WebhookController::class, StripeWebhookController::class);

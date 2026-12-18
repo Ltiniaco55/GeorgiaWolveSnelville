@@ -17,6 +17,8 @@ return [
         'champions' => 'Campeones',
         'events' => 'Eventos',
         'team' => 'Equipo',
+        'portrait' => 'Retratos',
+        'coach' => 'Entrenador',
     ],
     'open' => 'Abrir foto: :title',
     'empty' => 'Pronto habrá fotos nuevas.',

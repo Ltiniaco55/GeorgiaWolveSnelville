@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import CtaButton from '../Components/CtaButton.vue';
 import HeroStage from '../Components/HeroStage.vue';
+import ResponsivePicture from '../Components/ResponsivePicture.vue';
 import SocialIcon from '../Components/SocialIcon.vue';
 import { useFitText } from '../Composables/useFitText';
 import { useNotchedFrame } from '../Composables/useNotchedFrame';
@@ -35,10 +36,20 @@ import { useTranslations } from '../Composables/useTranslations';
  * `.gw-hero-reveal` items come in staggered during the brand intro; while it plays
  * the CTAs stay folded (`introPlaying`) and roll open when it ends.
  */
-defineProps({
+const props = defineProps({
     introPlaying: {
         type: Boolean,
         default: false,
+    },
+    /** The hero photo (ResponsiveImages): the page's LCP, loaded eagerly. */
+    photo: {
+        type: Object,
+        required: true,
+    },
+    /** "Meet the coach" thumbnail (ResponsiveImages). */
+    coachPhoto: {
+        type: Object,
+        required: true,
     },
 });
 
@@ -48,16 +59,7 @@ const prefersReducedMotion = useReducedMotion();
 const navigation = computed(() => page.props.navigation ?? {});
 const socialLinks = computed(() => page.props.socialLinks ?? []);
 
-const heroImage = {
-    src: '/images/home/hero-team-talk-566.webp',
-    width: 566,
-    height: 812,
-    sizes: '(max-width: 760px) 100vw, min(58vw, 860px)',
-    srcset: {
-        avif: '/images/home/hero-team-talk-400.avif 400w, /images/home/hero-team-talk-566.avif 566w',
-        webp: '/images/home/hero-team-talk-400.webp 400w, /images/home/hero-team-talk-566.webp 566w',
-    },
-};
+const heroImage = computed(() => ({ ...props.photo, sizes: '(max-width: 760px) 100vw, min(58vw, 860px)' }));
 
 const facts = [
     { key: 'days', icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z' },
@@ -187,11 +189,8 @@ onBeforeUnmount(stopRecede);
                     </div>
 
                     <a href="#coach" class="gw-hero-reveal gw-hero__coach" style="--gw-reveal-index: 4" data-test="hero-coach-card">
-                        <picture>
-                            <source type="image/avif" srcset="/images/home/coach-thumb-168.avif 168w, /images/home/coach-thumb-266.avif 266w" sizes="84px" />
-                            <source type="image/webp" srcset="/images/home/coach-thumb-168.webp 168w, /images/home/coach-thumb-266.webp 266w" sizes="84px" />
-                            <img src="/images/home/coach-thumb-168.webp" alt="" width="84" height="84" loading="lazy" decoding="async" class="gw-hero__coach-photo" />
-                        </picture>
+                        <!-- Decorative: the card's text already names the coach. -->
+                        <ResponsivePicture :image="coachPhoto" alt="" sizes="84px" class="gw-hero__coach-photo" data-test="hero-coach-photo" />
                         <span class="min-w-0">
                             <span class="gw-hero__coach-eyebrow">{{ t('home.hero.coach_card.eyebrow') }}</span>
                             <span class="gw-hero__coach-name">{{ t('home.hero.coach_card.name') }}</span>
@@ -451,12 +450,15 @@ onBeforeUnmount(stopRecede);
     }
 }
 
-.gw-hero__coach-photo {
+.gw-hero__coach :deep(.gw-hero__coach-photo) {
     flex: none;
     width: 84px;
     height: 84px;
     border-radius: 16px;
     object-fit: cover;
+
+    /* christian-tiniaco: the face fills the square thumbnail. */
+    object-position: 50% 32%;
 }
 
 .gw-hero__coach-eyebrow {

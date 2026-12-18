@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useFocusTrap } from '../Composables/useFocusTrap';
 import { useTranslations } from '../Composables/useTranslations';
+import ResponsivePicture from './ResponsivePicture.vue';
 
 /**
  * Full-screen photo viewer of /gallery (docs/design/home-interacciones.md): the
@@ -81,10 +82,7 @@ watch(isOpen, (open) => document.documentElement.classList.toggle('gw-scroll-loc
                 </button>
 
                 <figure class="gw-viewer__figure">
-                    <picture>
-                        <source type="image/avif" :srcset="photo.avif" />
-                        <img :src="photo.webp" :alt="photo.alt" :width="photo.width" :height="photo.height" class="gw-viewer__image" data-test="viewer-image" />
-                    </picture>
+                    <ResponsivePicture :key="photo.id" :image="photo.image" :alt="photo.alt" sizes="min(92vw, 1100px)" class="gw-viewer__image" data-test="viewer-image" />
                     <figcaption class="gw-viewer__caption">
                         <span class="gw-viewer__tag">{{ labels[photo.category] }}</span>
                         <span class="gw-viewer__title">{{ photo.title }}</span>
@@ -136,7 +134,7 @@ watch(isOpen, (open) => document.documentElement.classList.toggle('gw-scroll-loc
     margin: 0;
 }
 
-.gw-viewer__image {
+:deep(.gw-viewer__image) {
     width: auto;
     max-width: min(92vw, 1100px);
     height: auto;

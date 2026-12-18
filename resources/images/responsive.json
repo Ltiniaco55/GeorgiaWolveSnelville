@@ -1,0 +1,313 @@
+{
+    "campeones-equipo-trofeo": {
+        "width": 1920,
+        "height": 1440,
+        "widths": [
+            480,
+            800,
+            1200,
+            1920
+        ]
+    },
+    "celebracion-brazos": {
+        "width": 1080,
+        "height": 1620,
+        "widths": [
+            480,
+            800,
+            1080
+        ]
+    },
+    "celebracion-gol": {
+        "width": 1600,
+        "height": 2400,
+        "widths": [
+            480,
+            800,
+            1200,
+            1600
+        ]
+    },
+    "celebracion-pasillo": {
+        "width": 1749,
+        "height": 2368,
+        "widths": [
+            480,
+            800,
+            1200,
+            1749
+        ]
+    },
+    "celebracion-porteria": {
+        "width": 1152,
+        "height": 863,
+        "widths": [
+            480,
+            800,
+            1152
+        ]
+    },
+    "charla-tecnica": {
+        "width": 1760,
+        "height": 2363,
+        "widths": [
+            480,
+            800,
+            1200,
+            1760
+        ]
+    },
+    "christian-tiniaco": {
+        "width": 896,
+        "height": 1120,
+        "widths": [
+            480,
+            800,
+            896
+        ]
+    },
+    "entrenador-apoyo": {
+        "width": 1080,
+        "height": 1620,
+        "widths": [
+            480,
+            800,
+            1080
+        ]
+    },
+    "entrenador-conos": {
+        "width": 1254,
+        "height": 1254,
+        "widths": [
+            480,
+            800,
+            1200,
+            1254
+        ]
+    },
+    "entreno-carrera": {
+        "width": 1254,
+        "height": 1254,
+        "widths": [
+            480,
+            800,
+            1200,
+            1254
+        ]
+    },
+    "entreno-conduccion": {
+        "width": 875,
+        "height": 1312,
+        "widths": [
+            480,
+            800,
+            875
+        ]
+    },
+    "entreno-disparo": {
+        "width": 735,
+        "height": 1103,
+        "widths": [
+            480,
+            735
+        ]
+    },
+    "entreno-pequenos": {
+        "width": 1080,
+        "height": 1620,
+        "widths": [
+            480,
+            800,
+            1080
+        ]
+    },
+    "entreno-pequenos-2": {
+        "width": 1067,
+        "height": 1600,
+        "widths": [
+            480,
+            800,
+            1067
+        ]
+    },
+    "entreno-tecnica": {
+        "width": 1254,
+        "height": 1254,
+        "widths": [
+            480,
+            800,
+            1200,
+            1254
+        ]
+    },
+    "equipo-charla-entrenador": {
+        "width": 832,
+        "height": 1248,
+        "widths": [
+            480,
+            800,
+            832
+        ]
+    },
+    "equipo-foto-grupo": {
+        "width": 1024,
+        "height": 768,
+        "widths": [
+            480,
+            800,
+            1024
+        ]
+    },
+    "equipo-foto-oficial": {
+        "width": 1920,
+        "height": 2038,
+        "widths": [
+            480,
+            800,
+            1200,
+            1920
+        ]
+    },
+    "equipo-pina": {
+        "width": 1810,
+        "height": 2272,
+        "widths": [
+            480,
+            800,
+            1200,
+            1810
+        ]
+    },
+    "equipo-porteria": {
+        "width": 1198,
+        "height": 896,
+        "widths": [
+            480,
+            800,
+            1198
+        ]
+    },
+    "equipo-porteria-entrenador": {
+        "width": 1920,
+        "height": 1440,
+        "widths": [
+            480,
+            800,
+            1200,
+            1920
+        ]
+    },
+    "hero-jugador-sonriente": {
+        "width": 1760,
+        "height": 2364,
+        "widths": [
+            480,
+            800,
+            1200,
+            1760
+        ]
+    },
+    "jugador-baja-resolucion": {
+        "width": 360,
+        "height": 271,
+        "widths": [
+            360
+        ]
+    },
+    "partido-ataque": {
+        "width": 1150,
+        "height": 864,
+        "widths": [
+            480,
+            800,
+            1150
+        ]
+    },
+    "partido-carrera": {
+        "width": 1600,
+        "height": 2400,
+        "widths": [
+            480,
+            800,
+            1200,
+            1600
+        ]
+    },
+    "partido-conduccion": {
+        "width": 1600,
+        "height": 2400,
+        "widths": [
+            480,
+            800,
+            1200,
+            1600
+        ]
+    },
+    "partido-duelo": {
+        "width": 890,
+        "height": 1120,
+        "widths": [
+            480,
+            800,
+            890
+        ]
+    },
+    "partido-regate": {
+        "width": 1600,
+        "height": 2400,
+        "widths": [
+            480,
+            800,
+            1200,
+            1600
+        ]
+    },
+    "portero-atento": {
+        "width": 1600,
+        "height": 2400,
+        "widths": [
+            480,
+            800,
+            1200,
+            1600
+        ]
+    },
+    "portero-naranja": {
+        "width": 1080,
+        "height": 1620,
+        "widths": [
+            480,
+            800,
+            1080
+        ]
+    },
+    "portero-porteria": {
+        "width": 832,
+        "height": 1248,
+        "widths": [
+            480,
+            800,
+            832
+        ]
+    },
+    "portero-retrato": {
+        "width": 1254,
+        "height": 1254,
+        "widths": [
+            480,
+            800,
+            1200,
+            1254
+        ]
+    },
+    "retrato-pulgar-arriba": {
+        "width": 1254,
+        "height": 1254,
+        "widths": [
+            480,
+            800,
+            1200,
+            1254
+        ]
+    }
+}

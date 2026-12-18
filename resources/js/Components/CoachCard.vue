@@ -1,6 +1,7 @@
 <script setup>
 import CtaButton from './CtaButton.vue';
 import NeuCard from './NeuCard.vue';
+import ResponsivePicture from './ResponsivePicture.vue';
 
 /**
  * Coach card for the #161616 section (docs/design/direccion-de-diseno.md,
@@ -23,9 +24,8 @@ import NeuCard from './NeuCard.vue';
  * @property {string[]} [playingCareer] Optional: without clubs the block is not shown.
  * @property {{ label: string, href: string }} primaryCta
  * @property {{ label: string, href: string }} secondaryCta
- * @property {string|null} [photo] Image URL; initials are shown without it.
+ * @property {import('./ResponsivePicture.vue').ResponsiveImage|null} [photo] Initials are shown without it.
  * @property {string} [photoAlt]
- * @property {{ avif: string, webp: string }} [photoSrcset] Responsive sources for `photo`.
  * @property {string} [photoSizes]
  * @property {string} [photoPosition] CSS object-position, e.g. "70% 20%".
  */
@@ -41,21 +41,16 @@ defineProps({
 <template>
     <NeuCard as="article" surface="dark" hover="tilt" class="gw-coach grid grid-cols-1 gap-2 p-4 lg:grid-cols-12 [--gw-neu-radius:32px]" aria-labelledby="coach-name" data-test="coach-card">
         <div class="gw-coach__hollow relative aspect-[4/5] overflow-hidden lg:col-span-5 lg:aspect-auto lg:min-h-[32rem]">
-            <picture v-if="coach.photo" class="absolute inset-0">
-                <template v-if="coach.photoSrcset">
-                    <source type="image/avif" :srcset="coach.photoSrcset.avif" :sizes="coach.photoSizes" />
-                    <source type="image/webp" :srcset="coach.photoSrcset.webp" :sizes="coach.photoSizes" />
-                </template>
-                <img
-                    :src="coach.photo"
-                    :alt="coach.photoAlt ?? ''"
-                    loading="lazy"
-                    decoding="async"
-                    class="gw-coach__photo h-full w-full object-cover"
-                    :style="coach.photoPosition ? { objectPosition: coach.photoPosition } : undefined"
-                    data-test="coach-photo"
-                />
-            </picture>
+            <ResponsivePicture
+                v-if="coach.photo"
+                :image="coach.photo"
+                :alt="coach.photoAlt ?? ''"
+                :sizes="coach.photoSizes ?? '100vw'"
+                picture-class="absolute inset-0"
+                class="gw-coach__photo h-full w-full object-cover"
+                :style="coach.photoPosition ? { objectPosition: coach.photoPosition } : undefined"
+                data-test="coach-photo"
+            />
             <div v-else class="gw-coach__photo grid h-full w-full place-items-center" role="img" :aria-label="coach.photoAlt ?? coach.name">
                 <span class="font-display text-[7rem] leading-none font-extrabold text-gw-white/15" aria-hidden="true">{{ coach.initials }}</span>
             </div>
@@ -133,11 +128,11 @@ defineProps({
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .gw-coach__photo {
+    :deep(.gw-coach__photo) {
         transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .gw-coach:hover .gw-coach__photo {
+    .gw-coach:hover :deep(.gw-coach__photo) {
         transform: scale(1.08);
     }
 }

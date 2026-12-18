@@ -1,17 +1,37 @@
 <?php
 
+use App\Enums\PhotoCategory;
 use App\Models\Photo;
-use Database\Seeders\PhotoSeeder;
 
 /**
  * /gallery: masonry wall, filter tabs, captions and the full-screen viewer.
- * The sample photos: 9 in all, 4 of them "Champions".
+ * The photos: 9 in all, 4 of them "Champions", 3 "Training", 1 "Matchday".
  */
 beforeEach(function () {
     // TestCase disables Vite for HTTP tests; a real browser needs the real assets.
     $this->useRealViteAssets();
 
-    $this->seed(PhotoSeeder::class);
+    $photos = [
+        ['Team talk', PhotoCategory::Training, 'equipo-charla-entrenador'],
+        ['Big smiles', PhotoCategory::Training, 'retrato-pulgar-arriba'],
+        ['Game plan', PhotoCategory::Training, 'charla-tecnica'],
+        ['Goal', PhotoCategory::Matchday, 'celebracion-gol'],
+        ['GYSL champions', PhotoCategory::Champions, 'campeones-equipo-trofeo'],
+        ['With the cup', PhotoCategory::Champions, 'equipo-porteria'],
+        ['Medal day', PhotoCategory::Champions, 'equipo-foto-grupo'],
+        ['Team photo', PhotoCategory::Team, 'equipo-foto-oficial'],
+        ['Proud pack', PhotoCategory::Champions, 'celebracion-pasillo'],
+    ];
+
+    foreach ($photos as $order => [$title, $category, $image]) {
+        Photo::factory()->create([
+            'title' => ['en' => $title, 'es' => $title],
+            'alt' => ['en' => "{$title}: alternative text", 'es' => "{$title}: texto alternativo"],
+            'category' => $category,
+            'image' => $image,
+            'sort_order' => $order,
+        ]);
+    }
 });
 
 /**
@@ -152,7 +172,7 @@ test('the viewer walks only through the active filter, with the keyboard, and gi
 
     expect($page->script($viewer))->toBe([
         'counter' => '1 / 4',
-        'alt' => 'Young players in grey kits with champions’ medals in front of the Gwinnett Youth Soccer League banner.',
+        'alt' => 'GYSL champions: alternative text',
         'modal' => 'true',
         'inside' => true,
     ]);
@@ -172,12 +192,12 @@ test('the viewer walks only through the active filter, with the keyboard, and gi
 });
 
 test('photos without the media release are never on the page', function () {
-    Photo::query()->where('image', 'images/gallery/half-time')->update(['has_media_release' => false]);
+    Photo::query()->where('image', 'celebracion-gol')->update(['has_media_release' => false]);
 
     $page = visitGallery(['viewport' => ['width' => 1440, 'height' => 900], 'reducedMotion' => 'reduce']);
 
     expect(wallState($page)['visible'])->toBe(8)
-        ->and($page->script('() => document.body.innerHTML.includes("half-time")'))->toBeFalse()
+        ->and($page->script('() => document.body.innerHTML.includes("celebracion-gol")'))->toBeFalse()
         // Matchday had only that photo: its tab is gone.
         ->and($page->script('() => document.querySelector("[data-tab=\'matchday\']")'))->toBeNull();
 });

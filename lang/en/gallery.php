@@ -17,6 +17,8 @@ return [
         'champions' => 'Champions',
         'events' => 'Events',
         'team' => 'Team',
+        'portrait' => 'Portraits',
+        'coach' => 'Coach',
     ],
     'open' => 'Open photo: :title',
     'empty' => 'New photos are on their way.',

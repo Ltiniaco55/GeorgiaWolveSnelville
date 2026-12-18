@@ -14,7 +14,9 @@ import { useTranslations } from '../Composables/useTranslations';
  * - Flashlight: with a fine pointer and motion allowed, while the pointer is over
  *   the stage, an undimmed copy of the photo shows through a 230 px circle around
  *   it (a radial mask). The copy is decorative (aria-hidden); the photo has the alt.
- * - `image`: { src, width, height, sizes, srcset: { avif, webp } }.
+ * - `image`: { src, width, height, sizes, srcset: { avif, webp } } (ResponsiveImages).
+ *   It is the page's LCP: loaded eagerly with high fetch priority. The lit copy
+ *   uses the same sources, so it costs no second download.
  *
  * mode "jersey": a pressed-in dark neumorphic panel, 4:5, with the spinning 3D
  * jersey (jerseyScene.js, plain Three.js). Not used in the home for now; kept for
@@ -245,7 +247,17 @@ onBeforeUnmount(() => {
             <picture>
                 <source type="image/avif" :srcset="image.srcset.avif" :sizes="image.sizes" />
                 <source type="image/webp" :srcset="image.srcset.webp" :sizes="image.sizes" />
-                <img :src="image.src" :alt="alt" :width="image.width" :height="image.height" fetchpriority="high" decoding="async" class="gw-photo-stage__img" />
+                <img
+                    :src="image.src"
+                    :alt="alt"
+                    :width="image.width"
+                    :height="image.height"
+                    loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
+                    class="gw-photo-stage__img"
+                    data-test="hero-photo-img"
+                />
             </picture>
             <picture aria-hidden="true">
                 <source type="image/avif" :srcset="image.srcset.avif" :sizes="image.sizes" />
@@ -343,7 +355,9 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 62% 30%;
+
+    /* hero-jugador-sonriente: the boy's face is at about 41 % × 22 %. */
+    object-position: 42% 18%;
     filter: brightness(0.6) saturate(0.85) contrast(1.05);
 }
 
@@ -376,7 +390,7 @@ onBeforeUnmount(() => {
     }
 
     .gw-photo-stage__img {
-        object-position: 60% 25%;
+        object-position: 42% 16%;
     }
 
     .gw-photo-stage__fade {

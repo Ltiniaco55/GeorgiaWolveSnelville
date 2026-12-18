@@ -24,6 +24,27 @@ test('the root template links the favicons and the social image', function () {
         ->assertSee(url('/og-image.png'), false);
 });
 
+test('the home gets the club photos for its fixed places, with their alternative texts in lang', function (string $url, string $heroAlt) {
+    $this->get($url)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('images.hero.src', 'http://localhost/images/fotos/hero-jugador-sonriente-800.webp')
+            ->where('images.hero.width', 1760)
+            ->where('images.hero.height', 2364)
+            ->where('images.coachThumbnail.src', 'http://localhost/images/fotos/christian-tiniaco-800.webp')
+            ->where('images.coach.src', 'http://localhost/images/fotos/christian-tiniaco-800.webp')
+            ->where('images.categories.U6.src', 'http://localhost/images/fotos/entreno-pequenos-800.webp')
+            ->where('images.categories.U8.src', 'http://localhost/images/fotos/entreno-pequenos-2-800.webp')
+            ->where('images.categories.U10.src', 'http://localhost/images/fotos/entreno-conduccion-800.webp')
+            ->where('images.categories.U12.src', 'http://localhost/images/fotos/partido-ataque-800.webp')
+            ->where('images.categories.U14.src', 'http://localhost/images/fotos/partido-duelo-800.webp')
+            ->where('images.faq.src', 'http://localhost/images/fotos/equipo-pina-800.webp')
+            ->where('translations.home.hero.photo_alt', $heroAlt)
+        );
+})->with([
+    ['/', 'Smiling Georgia Wolves player with hands on hips'],
+    ['/es', 'Jugador de Georgia Wolves sonriendo con las manos en la cintura'],
+]);
+
 test('the intro is not forced by default', function () {
     $this->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('forceIntro', false));

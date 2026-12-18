@@ -13,4 +13,6 @@ enum PhotoCategory: string
     case Champions = 'champions';
     case Events = 'events';
     case Team = 'team';
+    case Portrait = 'portrait';
+    case Coach = 'coach';
 }

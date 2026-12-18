@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Photo;
+
 /**
  * Home hero layout (docs/design/prototype/home.html) and page transitions.
  * Geometry is measured with reduced motion, so nothing is mid-animation.
@@ -314,3 +316,28 @@ test('the header crest sits inside the hero frame and the solid header floats of
     '1440×900' => [1440, 900, false],
     '390×844' => [390, 844, true],
 ]);
+
+test('only the hero photo loads eagerly; every photo has its size and responsive sources', function () {
+    Photo::factory()->count(6)->create();
+
+    $page = visitHome(['viewport' => ['width' => 1440, 'height' => 900], 'reducedMotion' => 'reduce']);
+
+    $images = $page->script(<<<'JS'
+        () => [...document.querySelectorAll('#main img')].filter((image) => image.closest('picture')).map((image) => ({
+            test: image.dataset.test ?? null,
+            loading: image.getAttribute('loading'),
+            priority: image.getAttribute('fetchpriority'),
+            sized: Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0,
+            sources: [...image.closest('picture').querySelectorAll('source')].map((source) => source.type + (source.srcset.includes(' 480w') || source.srcset.includes(' 360w') ? '' : ' without widths')),
+        }))
+    JS);
+
+    $hero = collect($images)->firstWhere('test', 'hero-photo-img');
+    $others = collect($images)->reject(fn (array $image): bool => $image['test'] === 'hero-photo-img' || $image['test'] === 'hero-photo-lit');
+
+    expect($hero)->toMatchArray(['loading' => 'eager', 'priority' => 'high', 'sized' => true])
+        // Coach thumbnail, coach card, 5 categories, FAQ: at least.
+        ->and($others->count())->toBeGreaterThanOrEqual(8)
+        ->and($others->every(fn (array $image): bool => $image['loading'] === 'lazy' && $image['priority'] === null && $image['sized']))->toBeTrue()
+        ->and(collect($images)->pluck('sources')->every(fn (array $sources): bool => $sources === ['image/avif', 'image/webp']))->toBeTrue();
+});
